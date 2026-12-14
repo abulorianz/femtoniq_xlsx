@@ -26,9 +26,11 @@ final class XlsxNumber extends XlsxCell {
 
   final String value;
 
-  /// Excel keeps a number as a double, exact to 15 significant digits only.
-  /// A longer one is written as text so no digit changes silently.
+  /// Excel keeps a number as a double, exact to 15 significant digits only,
+  /// and shows at most 30 decimals. A number past either limit is written as
+  /// text so no digit changes or disappears silently.
   bool get fitsExcel =>
+      scale <= 30 &&
       value
           .replaceAll(RegExp(r'[-.]'), '')
           .replaceFirst(RegExp(r'^0+'), '')
