@@ -4,6 +4,7 @@ import 'dart:typed_data' show Uint8List;
 import 'package:archive/archive.dart';
 
 import 'xlsx_cell.dart';
+import 'xlsx_extras.dart';
 import 'xlsx_package.dart';
 import 'xlsx_sheet.dart';
 import 'xlsx_style_sheet.dart';
@@ -16,20 +17,27 @@ import 'xlsx_worksheet.dart';
 Uint8List encodeXlsx(List<XlsxSheet> sheets) {
   _checkNames(sheets);
   final styles = XlsxStyleSheet();
+  final extras = <SheetExtras>[
+    for (var i = 0; i < sheets.length; i++)
+      SheetExtras.of(sheets[i], sheets.sublist(0, i), styles),
+  ];
   final worksheets = <String>[
-    for (final sheet in sheets) worksheetXml(sheet, styles),
+    for (var i = 0; i < sheets.length; i++)
+      worksheetXml(sheets[i], styles, extras[i]),
   ];
   final calculates = sheets.any(
     (sheet) => sheet.rows.any((row) => row.any((cell) => cell is XlsxFormula)),
   );
   final archive = Archive();
-  void add(String path, String content) => archive.addFile(
-    ArchiveFile.bytes(path, utf8.encode('$xmlDeclaration$content')),
-  );
+  void addWhole(String path, String content) =>
+      archive.addFile(ArchiveFile.bytes(path, utf8.encode(content)));
+  void add(String path, String content) =>
+      addWhole(path, '$xmlDeclaration$content');
 
   packageParts(sheets, styles, calculates: calculates).forEach(add);
   for (var i = 0; i < worksheets.length; i++) {
     add('xl/worksheets/sheet${i + 1}.xml', worksheets[i]);
+    extras[i].parts.forEach(addWhole);
   }
   // A fixed entry time, so nothing but the content decides the bytes.
   return ZipEncoder().encodeBytes(archive, modified: DateTime.utc(2000));

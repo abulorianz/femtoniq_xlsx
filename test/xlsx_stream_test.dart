@@ -82,6 +82,42 @@ void main() {
     expect(sink.closed, isTrue);
   });
 
+  test('writes the same rules, links and comments as encodeXlsx', () async {
+    const range = XlsxRange('A2:A9');
+    const validations = [XlsxValidation.number(range, min: '1')];
+    const formats = [
+      XlsxConditionalFormat.lessThan(range, '5', fill: XlsxColor(0xFF0000)),
+    ];
+    const links = [XlsxHyperlink('B1', 'https://example.com')];
+    const comments = [XlsxComment('C1', 'note')];
+    const protection = XlsxProtection(password: 'abc');
+    final expected = partsOf(const [
+      XlsxSheet(
+        name: 'One',
+        rows: [],
+        validations: validations,
+        conditionalFormats: formats,
+        links: links,
+        comments: comments,
+        protection: protection,
+      ),
+    ]);
+
+    final sink = _Bytes();
+    final writer = XlsxStreamWriter(sink)
+      ..addSheet(
+        'One',
+        validations: validations,
+        conditionalFormats: formats,
+        links: links,
+        comments: comments,
+        protection: protection,
+      );
+    await writer.close();
+
+    expect(_read(sink), expected);
+  });
+
   test('passes bytes on before the sheet is finished', () async {
     final sink = _Bytes();
     final writer = XlsxStreamWriter(sink);

@@ -116,7 +116,14 @@ final class XlsxAlign {
 ///
 /// The style of a cell replaces the style of its row; they are not merged.
 final class XlsxStyle {
-  const XlsxStyle({this.font, this.fill, this.border, this.align, this.format});
+  const XlsxStyle({
+    this.font,
+    this.fill,
+    this.border,
+    this.align,
+    this.format,
+    this.locked = true,
+  });
 
   final XlsxFont? font;
 
@@ -130,6 +137,9 @@ final class XlsxStyle {
   /// with thousands separators.
   final XlsxFormat? format;
 
+  /// Whether the cell cannot be edited when its sheet is protected.
+  final bool locked;
+
   @override
   bool operator ==(Object other) =>
       other is XlsxStyle &&
@@ -137,8 +147,9 @@ final class XlsxStyle {
       other.fill == fill &&
       other.border == border &&
       other.align == align &&
-      other.format == format;
+      other.format == format &&
+      other.locked == locked;
 
   @override
-  int get hashCode => Object.hash(font, fill, border, align, format);
+  int get hashCode => Object.hash(font, fill, border, align, format, locked);
 }

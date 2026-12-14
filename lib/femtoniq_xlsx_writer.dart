@@ -9,9 +9,14 @@ library;
 export 'src/stream/xlsx_stream_writer.dart'
     show XlsxStreamSheet, XlsxStreamWriter;
 export 'src/xlsx_cell.dart';
+export 'src/xlsx_comment.dart';
+export 'src/xlsx_conditional_format.dart';
 export 'src/xlsx_encoder.dart' show encodeXlsx;
 export 'src/xlsx_format.dart';
+export 'src/xlsx_hyperlink.dart';
 export 'src/xlsx_print_setup.dart';
+export 'src/xlsx_protection.dart';
 export 'src/xlsx_range.dart' show XlsxRange;
 export 'src/xlsx_sheet.dart';
 export 'src/xlsx_style.dart';
+export 'src/xlsx_validation.dart';

@@ -1,7 +1,12 @@
 import 'xlsx_cell.dart';
+import 'xlsx_comment.dart';
+import 'xlsx_conditional_format.dart';
+import 'xlsx_hyperlink.dart';
 import 'xlsx_print_setup.dart';
+import 'xlsx_protection.dart';
 import 'xlsx_range.dart';
 import 'xlsx_style.dart';
+import 'xlsx_validation.dart';
 
 /// One sheet of a workbook.
 final class XlsxSheet {
@@ -19,6 +24,11 @@ final class XlsxSheet {
     this.filter,
     this.printSetup,
     this.autoWidth = false,
+    this.validations = const <XlsxValidation>[],
+    this.conditionalFormats = const <XlsxConditionalFormat>[],
+    this.links = const <XlsxHyperlink>[],
+    this.comments = const <XlsxComment>[],
+    this.protection,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -60,4 +70,19 @@ final class XlsxSheet {
   /// Estimates a width for each column without one in [columnWidths]. It
   /// counts characters, so it is close but not exact.
   final bool autoWidth;
+
+  /// What may be typed in ranges of cells; they cannot overlap.
+  final List<XlsxValidation> validations;
+
+  /// Colors that follow the values.
+  final List<XlsxConditionalFormat> conditionalFormats;
+
+  /// One link per cell at most.
+  final List<XlsxHyperlink> links;
+
+  /// One comment per cell at most.
+  final List<XlsxComment> comments;
+
+  /// Stops editing the sheet when given.
+  final XlsxProtection? protection;
 }
