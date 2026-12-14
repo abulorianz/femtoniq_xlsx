@@ -1,4 +1,3 @@
-import 'xlsx_cell.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
@@ -7,10 +6,11 @@ import 'xlsx_xml.dart';
 
 /// The XML of `workbook.xml`: the sheets and the names Excel reads to know
 /// what is filtered and what is repeated on print.
-String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
-  final calculates = sheets.any(
-    (sheet) => sheet.rows.any((row) => row.any((cell) => cell is XlsxFormula)),
-  );
+String workbookXml(
+  List<XlsxSheet> sheets, {
+  required String relations,
+  required bool calculates,
+}) {
   final list = StringBuffer();
   final names = StringBuffer();
   for (var i = 0; i < sheets.length; i++) {
@@ -27,9 +27,7 @@ String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
       );
     }
     final repeat = sheet.printSetup?.repeatRows ?? 0;
-    if (repeat < 0 || repeat > maxRows) {
-      throw ArgumentError.value(repeat, 'repeatRows', 'not inside a sheet');
-    }
+    checkRepeatRows(repeat);
     if (repeat > 0) {
       final rows = escapeXml('${_quoted(sheet.name)}!\$1:\$$repeat');
       names.write(
@@ -43,6 +41,13 @@ String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
       '${names.isEmpty ? '' : '<definedNames>$names</definedNames>'}'
       '${calculates ? '<calcPr fullCalcOnLoad="1"/>' : ''}'
       '</workbook>';
+}
+
+/// Throws [ArgumentError] when [rows] rows cannot be repeated on print.
+void checkRepeatRows(int rows) {
+  if (rows < 0 || rows > maxRows) {
+    throw ArgumentError.value(rows, 'repeatRows', 'not inside a sheet');
+  }
 }
 
 /// `'Sheet'!$A$1:$C$3`, escaped for XML.
