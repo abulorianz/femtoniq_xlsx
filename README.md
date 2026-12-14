@@ -43,6 +43,7 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
 - Styles for a cell or a whole row: font, fill color, borders, alignment and
   text wrapping.
 - Number formats: number, percent, text or your own Excel format code.
+- Dates and date-times as real Excel dates.
 - Column widths.
 - The same input gives the same bytes.
 
@@ -65,9 +66,27 @@ except `XlsxFormat.text`, which stores the number as text.
 
 `boldRows` is deprecated and will be removed in 1.0.0. Use `rowStyles`.
 
+## Dates
+
+```dart
+XlsxDate(DateTime(2026, 12, 14));              // 2026-12-14
+XlsxDateTime(DateTime(2026, 12, 14, 20, 30));  // 2026-12-14 20:30
+XlsxDate(
+  DateTime(2026, 12, 14),
+  style: const XlsxStyle(format: XlsxFormat.custom('dd/mm/yyyy')),
+);
+```
+
+`XlsxDate` uses the year, month and day. `XlsxDateTime` keeps the clock time as
+given, with no time zone conversion. A day before 1900-03-01 or after
+9999-12-31 is written as ISO text, because Excel cannot hold it correctly.
+
+Give date columns a width, such as 12 for a date and 18 for a date-time. Excel
+shows `####` in a column that is too narrow.
+
 ## Not supported
 
-Reading files, formulas, date cells, merged cells and images.
+Reading files, formulas, time-only values, durations, merged cells and images.
 
 The workbook is built in memory. For large data, call `encodeXlsx` off the main
 isolate.

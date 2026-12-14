@@ -4,6 +4,7 @@ import 'dart:typed_data' show Uint8List;
 import 'package:archive/archive.dart';
 
 import 'xlsx_cell.dart';
+import 'xlsx_date_value.dart';
 import 'xlsx_format.dart';
 import 'xlsx_sheet.dart';
 import 'xlsx_style.dart';
@@ -171,24 +172,36 @@ String _cell(
 ) {
   final style = cell.style ?? rowStyle;
   final format = style.format;
-  switch (cell) {
-    case XlsxNumber() when cell.fitsExcel && format != XlsxFormat.text:
-      final index = styles.indexOf(
-        style,
-        formatCode: format?.code ?? _ownDecimals(cell.scale),
-      );
-      return '<c r="$reference" s="$index"><v>${cell.value}</v></c>';
-    case XlsxNumber(:final value) || XlsxText(:final value):
-      if (value.length > _maxText) {
-        throw ArgumentError.value(value.length, 'text', 'cell too long');
-      }
-      final index = styles.indexOf(
-        style,
-        formatCode: format?.code ?? 'General',
-      );
-      return '<c r="$reference" s="$index" t="inlineStr">'
-          '<is><t xml:space="preserve">${escapeXml(value)}</t></is></c>';
+  // `number` is null for what can only be stored as text.
+  final (String? number, String text, String ownFormat) = switch (cell) {
+    XlsxText(:final value) => (null, value, 'General'),
+    XlsxNumber(:final value) when cell.fitsExcel => (
+      value,
+      value,
+      _ownDecimals(cell.scale),
+    ),
+    XlsxNumber(:final value) => (null, value, 'General'),
+    XlsxDate(:final value) => (
+      excelSerial(value, withTime: false),
+      isoDate(value),
+      'yyyy-mm-dd',
+    ),
+    XlsxDateTime(:final value) => (
+      excelSerial(value, withTime: true),
+      isoDateTime(value),
+      'yyyy-mm-dd hh:mm',
+    ),
+  };
+  if (number != null && format != XlsxFormat.text) {
+    final index = styles.indexOf(style, formatCode: format?.code ?? ownFormat);
+    return '<c r="$reference" s="$index"><v>$number</v></c>';
   }
+  if (text.length > _maxText) {
+    throw ArgumentError.value(text.length, 'text', 'cell too long');
+  }
+  final index = styles.indexOf(style, formatCode: format?.code ?? 'General');
+  return '<c r="$reference" s="$index" t="inlineStr">'
+      '<is><t xml:space="preserve">${escapeXml(text)}</t></is></c>';
 }
 
 /// Thousands separators and exactly the decimals the number has.

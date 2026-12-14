@@ -1,8 +1,8 @@
 /// Builds an Excel workbook (Office Open XML,
 /// ECMA-376) on every platform, with no native code.
 ///
-/// Write-only: sheets, text, exact decimal numbers, styles, number formats,
-/// column widths and right-to-left.
+/// Write-only: sheets, text, exact decimal numbers, dates, styles,
+/// number formats, column widths and right-to-left.
 library;
 
 export 'src/xlsx_cell.dart';
