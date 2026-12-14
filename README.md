@@ -44,7 +44,10 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
   text wrapping.
 - Number formats: number, percent, text or your own Excel format code.
 - Dates and date-times as real Excel dates.
-- Column widths.
+- Column widths, given or estimated.
+- Merged cells, frozen rows and columns, and filter buttons.
+- Formulas.
+- Print setup: paper, orientation, margins, fit to width and repeated rows.
 - The same input gives the same bytes.
 
 It throws `ArgumentError` for an empty workbook, an invalid or reserved sheet
@@ -84,9 +87,46 @@ given, with no time zone conversion. A day before 1900-03-01 or after
 Give date columns a width, such as 12 for a date and 18 for a date-time. Excel
 shows `####` in a column that is too narrow.
 
+## Layout and printing
+
+```dart
+XlsxSheet(
+  name: 'Report',
+  merges: const [XlsxRange('A1:C1')],
+  freezeRows: 2,
+  filter: const XlsxRange('A2:C10'),
+  autoWidth: true,
+  printSetup: const XlsxPrintSetup(
+    paper: XlsxPaper.a4,
+    landscape: true,
+    fitToWidth: true,
+    repeatRows: 2,
+  ),
+  rows: rows,
+);
+```
+
+Only the first cell of a merge holds a value, and its style covers the range.
+Overlapping merges, a value in a covered cell and a merge over 1000000 cells
+are refused.
+
+`autoWidth` counts characters, so it is close but not exact. It skips formulas
+and text merged across columns. A width in `columnWidths` wins for its column.
+
+## Formulas
+
+```dart
+const XlsxFormula('SUM(B3:B10)');
+```
+
+Write the formula without `=`, with English function names and `,` between
+arguments. The file holds no result: the application that opens it calculates,
+and some viewers show the cell empty. Never build a formula from text you do not
+trust; use `XlsxText`, which is never a formula.
+
 ## Not supported
 
-Reading files, formulas, time-only values, durations, merged cells and images.
+Reading files, calculating formulas, time-only values, durations and images.
 
 The workbook is built in memory. For large data, call `encodeXlsx` off the main
 isolate.

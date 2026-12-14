@@ -2,7 +2,8 @@
 /// ECMA-376) on every platform, with no native code.
 ///
 /// Write-only: sheets, text, exact decimal numbers, dates, styles,
-/// number formats, column widths and right-to-left.
+/// number formats, formulas, merged cells, frozen panes, filters, print setup,
+/// column widths and right-to-left.
 library;
 
 export 'src/xlsx_cell.dart';
