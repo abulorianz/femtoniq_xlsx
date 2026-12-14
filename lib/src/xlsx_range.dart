@@ -43,6 +43,29 @@ CellArea areaOf(XlsxRange range) {
   throw ArgumentError.value(range.reference, 'reference', 'not a range');
 }
 
+/// Whether [a] and [b] share a cell.
+bool overlaps(CellArea a, CellArea b) =>
+    a.firstRow <= b.lastRow &&
+    b.firstRow <= a.lastRow &&
+    a.firstColumn <= b.lastColumn &&
+    b.firstColumn <= a.lastColumn;
+
+final RegExp _cell = RegExp(r'^([A-Z]{1,3})([1-9][0-9]{0,6})$');
+
+/// The cell written as [reference], such as `B3`, counted from 0. Throws
+/// [ArgumentError], naming [argument], when it is not a cell inside a sheet.
+({int row, int column}) cellOf(String reference, String argument) {
+  final match = _cell.firstMatch(reference);
+  if (match != null) {
+    final row = int.parse(match.group(2)!) - 1;
+    final column = _columnIndex(match.group(1)!);
+    if (row < maxRows && column < maxColumns) {
+      return (row: row, column: column);
+    }
+  }
+  throw ArgumentError.value(reference, argument, 'not a cell');
+}
+
 /// The `A1:C3` text of [area].
 String referenceOf(CellArea area) =>
     '${columnName(area.firstColumn)}${area.firstRow + 1}:'

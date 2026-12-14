@@ -16,15 +16,18 @@ const XlsxStyle header = XlsxStyle(
 
 const XlsxStyle money = XlsxStyle(format: XlsxFormat.custom('#,##0 "IQD"'));
 
+// Stays editable although the sheet is protected.
+const XlsxStyle status = XlsxStyle(locked: false);
+
 void main() {
   File('example.xlsx').writeAsBytesSync(
     encodeXlsx(<XlsxSheet>[
       XlsxSheet(
         name: 'Report',
         rowStyles: const <int, XlsxStyle>{0: title, 1: header},
-        merges: const <XlsxRange>[XlsxRange('A1:C1')],
+        merges: const <XlsxRange>[XlsxRange('A1:D1')],
         freezeRows: 2,
-        filter: const XlsxRange('A2:C4'),
+        filter: const XlsxRange('A2:D4'),
         autoWidth: true,
         printSetup: const XlsxPrintSetup(
           paper: XlsxPaper.a4,
@@ -32,22 +35,38 @@ void main() {
           fitToWidth: true,
           repeatRows: 2,
         ),
+        validations: const <XlsxValidation>[
+          XlsxValidation.list(XlsxRange('D3:D4'), <String>['Paid', 'Due']),
+        ],
+        conditionalFormats: const <XlsxConditionalFormat>[
+          XlsxConditionalFormat.greaterThan(
+            XlsxRange('B3:B4'),
+            '100000',
+            fill: XlsxColor(0xC6EFCE),
+          ),
+        ],
+        links: const <XlsxHyperlink>[XlsxHyperlink('A6', 'https://dart.dev')],
+        comments: const <XlsxComment>[XlsxComment('B2', 'Amounts in IQD')],
+        protection: const XlsxProtection(),
         rows: <List<XlsxCell?>>[
           const <XlsxCell?>[XlsxText('Sales report')],
           const <XlsxCell?>[
             XlsxText('Name'),
             XlsxText('Amount'),
             XlsxText('Date'),
+            XlsxText('Status'),
           ],
           <XlsxCell?>[
             const XlsxText('Ali'),
             XlsxNumber('125000', style: money),
             XlsxDate(DateTime(2026, 12, 14)),
+            const XlsxText('Paid', style: status),
           ],
           <XlsxCell?>[
             const XlsxText('Sara'),
             XlsxNumber('90000', style: money),
             XlsxDate(DateTime(2026, 12, 15)),
+            const XlsxText('Due', style: status),
           ],
           const <XlsxCell?>[],
           const <XlsxCell?>[

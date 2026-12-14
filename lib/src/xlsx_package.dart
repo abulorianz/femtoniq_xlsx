@@ -10,11 +10,19 @@ const String _reservedName = 'history';
 const String xmlDeclaration =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
-const String _relations =
+/// The namespace of the relationships between office parts.
+const String officeRelations =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const String _package = 'http://schemas.openxmlformats.org/package/2006';
+
+/// The namespace of a relationships part.
+const String packageRelations = '$_package/relationships';
 const String _contentType =
     'application/vnd.openxmlformats-officedocument.spreadsheetml';
+
+const String _vmlType =
+    '<Default Extension="vml" ContentType='
+    '"application/vnd.openxmlformats-officedocument.vmlDrawing"/>';
 
 /// Where the worksheet numbered [number], from 1, is stored.
 String worksheetPath(int number) => 'xl/worksheets/sheet$number.xml';
@@ -31,27 +39,29 @@ Map<String, String> packageParts(
       '<Default Extension="rels" ContentType='
       '"application/vnd.openxmlformats-package.relationships+xml"/>'
       '<Default Extension="xml" ContentType="application/xml"/>'
+      '${sheets.any((sheet) => sheet.comments.isNotEmpty) ? _vmlType : ''}'
       '<Override PartName="/xl/workbook.xml" '
       'ContentType="$_contentType.sheet.main+xml"/>'
       '<Override PartName="/xl/styles.xml" '
       'ContentType="$_contentType.styles+xml"/>'
       '${_each(sheets, (i) => '<Override PartName="/${worksheetPath(i)}" ContentType="$_contentType.worksheet+xml"/>')}'
+      '${_each(sheets, (i) => sheets[i - 1].comments.isEmpty ? '' : '<Override PartName="/xl/comments$i.xml" ContentType="$_contentType.comments+xml"/>')}'
       '</Types>',
   '_rels/.rels':
       '<Relationships xmlns="$_package/relationships">'
-      '<Relationship Id="rId1" Type="$_relations/officeDocument" '
+      '<Relationship Id="rId1" Type="$officeRelations/officeDocument" '
       'Target="xl/workbook.xml"/>'
       '</Relationships>',
   'xl/workbook.xml': workbookXml(
     sheets,
-    relations: _relations,
+    relations: officeRelations,
     calculates: calculates,
   ),
   'xl/_rels/workbook.xml.rels':
       '<Relationships xmlns="$_package/relationships">'
-      '${_each(sheets, (i) => '<Relationship Id="rId$i" Type="$_relations/worksheet" Target="worksheets/sheet$i.xml"/>')}'
+      '${_each(sheets, (i) => '<Relationship Id="rId$i" Type="$officeRelations/worksheet" Target="worksheets/sheet$i.xml"/>')}'
       '<Relationship Id="rId${sheets.length + 1}" '
-      'Type="$_relations/styles" Target="styles.xml"/>'
+      'Type="$officeRelations/styles" Target="styles.xml"/>'
       '</Relationships>',
   'xl/styles.xml': styles.xml(),
 };

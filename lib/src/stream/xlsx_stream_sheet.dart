@@ -9,6 +9,7 @@ final class XlsxStreamSheet {
     this._writer,
     this._sheet,
     this._areas,
+    this._extras,
     this._entry,
     String head,
   ) : _pending = StringBuffer('$xmlDeclaration$head');
@@ -16,6 +17,7 @@ final class XlsxStreamSheet {
   final XlsxStreamWriter _writer;
   final XlsxSheet _sheet;
   final List<CellArea> _areas;
+  final SheetExtras _extras;
   final XlsxZipEntry _entry;
   final StringBuffer _pending;
   final Map<int, Map<int, int>> _covered = <int, Map<int, int>>{};
@@ -62,7 +64,7 @@ final class XlsxStreamSheet {
         rowXml(r, const [], const XlsxStyle(), _covered[r], _writer._styles),
       );
     }
-    _pending.write(worksheetTail(_sheet, _areas));
+    _pending.write(worksheetTail(_sheet, _areas, _extras));
     _flush();
     _entry.close();
   }

@@ -14,7 +14,14 @@ const Map<String, int> _builtInFormats = <String, int>{
 };
 const int _firstCustomFormat = 164;
 
-typedef _CellFormat = (int format, int font, int fill, int border, XlsxAlign?);
+typedef _CellFormat = (
+  int format,
+  int font,
+  int fill,
+  int border,
+  XlsxAlign?,
+  bool locked,
+);
 
 /// The styles a workbook uses, written as `styles.xml`.
 final class XlsxStyleSheet {
@@ -30,7 +37,7 @@ final class XlsxStyleSheet {
     const XlsxBorder(): 0,
   };
   final Map<_CellFormat, int> _cells = <_CellFormat, int>{
-    (0, 0, 0, 0, null): 0,
+    (0, 0, 0, 0, null, true): 0,
   };
 
   /// The index a cell refers to. [formatCode] is the number format in use.
@@ -41,8 +48,22 @@ final class XlsxStyleSheet {
       _fill(style.fill),
       _border(style.border ?? const XlsxBorder()),
       style.align,
+      style.locked,
     );
     return _cells.putIfAbsent(key, () => _cells.length);
+  }
+
+  // The looks conditional formats put over a cell, by their XML.
+  final Map<String, int> _differences = <String, int>{};
+
+  /// The index a conditional format refers to.
+  int differentialIndexOf({XlsxColor? fill, XlsxColor? textColor}) {
+    final xml =
+        '<dxf>'
+        '${textColor == null ? '' : '<font><color rgb="${_rgb(textColor)}"/></font>'}'
+        '${fill == null ? '' : '<fill><patternFill><bgColor rgb="${_rgb(fill)}"/></patternFill></fill>'}'
+        '</dxf>';
+    return _differences.putIfAbsent(xml, () => _differences.length);
   }
 
   int _numberFormat(String code) =>
@@ -98,6 +119,7 @@ final class XlsxStyleSheet {
         '${_list('cellXfs', _cells.keys.map(_cellXml))}'
         '<cellStyles count="1">'
         '<cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+        '${_differences.isEmpty ? '' : _list('dxfs', _differences.keys)}'
         '</styleSheet>';
   }
 }
@@ -148,16 +170,22 @@ String _borderXml(XlsxBorder border) {
 }
 
 String _cellXml(_CellFormat cell) {
-  final (format, font, fill, border, align) = cell;
+  final (format, font, fill, border, align, locked) = cell;
   final attributes =
       'numFmtId="$format" fontId="$font" fillId="$fill" borderId="$border" '
       'xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" '
       'applyBorder="1"';
-  if (align == null) return '<xf $attributes/>';
+  final protection = locked ? '' : '<protection locked="0"/>';
+  final applied = locked ? '' : ' applyProtection="1"';
+  if (align == null) {
+    return locked
+        ? '<xf $attributes/>'
+        : '<xf $attributes$applied>$protection</xf>';
+  }
   final horizontal = align.horizontal;
   final vertical = align.vertical;
-  return '<xf $attributes applyAlignment="1"><alignment'
+  return '<xf $attributes$applied applyAlignment="1"><alignment'
       '${horizontal == null ? '' : ' horizontal="${horizontal.name}"'}'
       '${vertical == null ? '' : ' vertical="${vertical.name}"'}'
-      '${align.wrap ? ' wrapText="1"' : ''}/></xf>';
+      '${align.wrap ? ' wrapText="1"' : ''}/>$protection</xf>';
 }
