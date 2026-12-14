@@ -2,6 +2,8 @@ import 'xlsx_cell.dart';
 import 'xlsx_date_value.dart';
 import 'xlsx_format.dart';
 import 'xlsx_limits.dart';
+import 'xlsx_merges.dart';
+import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
 import 'xlsx_sheet.dart';
 import 'xlsx_style.dart';
@@ -38,23 +40,84 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
     }
     out.write('</cols>');
   }
+  final areas = mergedAreas(sheet.merges, sheet.rows);
+  _writeRows(out, sheet, _coveredStyles(sheet, areas, styles), styles);
+  if (areas.isNotEmpty) {
+    out.write('<mergeCells count="${areas.length}">');
+    for (final area in areas) {
+      out.write('<mergeCell ref="${referenceOf(area)}"/>');
+    }
+    out.write('</mergeCells>');
+  }
+  out.write('</worksheet>');
+  return out.toString();
+}
+
+/// Style indexes by row and column for the cells hidden under a styled merge,
+/// so its borders and fill reach the whole of it.
+Map<int, Map<int, int>> _coveredStyles(
+  XlsxSheet sheet,
+  List<CellArea> areas,
+  XlsxStyleSheet styles,
+) {
+  final covered = <int, Map<int, int>>{};
+  for (final area in areas) {
+    if (area.firstRow >= sheet.rows.length) continue;
+    final row = sheet.rows[area.firstRow];
+    if (area.firstColumn >= row.length) continue;
+    final first = row[area.firstColumn];
+    if (first == null) continue;
+    final style = first.style ?? _rowStyle(sheet, area.firstRow);
+    final index = styles.indexOf(
+      style,
+      formatCode: style.format?.code ?? 'General',
+    );
+    if (index == 0) continue;
+    for (var r = area.firstRow; r <= area.lastRow; r++) {
+      final columns = covered.putIfAbsent(r, () => <int, int>{});
+      for (var c = area.firstColumn; c <= area.lastColumn; c++) {
+        columns[c] = index;
+      }
+    }
+  }
+  return covered;
+}
+
+void _writeRows(
+  StringBuffer out,
+  XlsxSheet sheet,
+  Map<int, Map<int, int>> covered,
+  XlsxStyleSheet styles,
+) {
+  final count = covered.keys.fold(
+    sheet.rows.length,
+    (count, row) => row >= count ? row + 1 : count,
+  );
   out.write('<sheetData>');
-  for (var r = 0; r < sheet.rows.length; r++) {
-    final row = sheet.rows[r];
+  for (var r = 0; r < count; r++) {
+    final row = r < sheet.rows.length ? sheet.rows[r] : const <XlsxCell?>[];
     if (row.length > maxColumns) {
       throw ArgumentError.value(row.length, 'row', 'too many columns');
     }
+    final merged = covered[r] ?? const <int, int>{};
+    final width = merged.keys.fold(
+      row.length,
+      (width, column) => column >= width ? column + 1 : width,
+    );
     final rowStyle = _rowStyle(sheet, r);
     out.write('<row r="${r + 1}">');
-    for (var c = 0; c < row.length; c++) {
-      final cell = row[c];
-      if (cell == null) continue;
-      out.write(_cell(cell, '${columnName(c)}${r + 1}', rowStyle, styles));
+    for (var c = 0; c < width; c++) {
+      final cell = c < row.length ? row[c] : null;
+      final reference = '${columnName(c)}${r + 1}';
+      if (cell != null) {
+        out.write(_cell(cell, reference, rowStyle, styles));
+      } else if (merged[c] != null) {
+        out.write('<c r="$reference" s="${merged[c]}"/>');
+      }
     }
     out.write('</row>');
   }
-  out.write('</sheetData></worksheet>');
-  return out.toString();
+  out.write('</sheetData>');
 }
 
 XlsxStyle _rowStyle(XlsxSheet sheet, int row) {

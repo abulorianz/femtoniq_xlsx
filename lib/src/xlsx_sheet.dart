@@ -1,4 +1,5 @@
 import 'xlsx_cell.dart';
+import 'xlsx_range.dart';
 import 'xlsx_style.dart';
 
 /// One sheet of a workbook.
@@ -11,6 +12,7 @@ final class XlsxSheet {
     this.boldRows = const <int>{},
     this.columnWidths = const <int>[],
     this.rightToLeft = false,
+    this.merges = const <XlsxRange>[],
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -33,4 +35,8 @@ final class XlsxSheet {
 
   /// Column A on the right, for right-to-left languages such as Arabic.
   final bool rightToLeft;
+
+  /// Cells shown as one. Only the first cell of a range holds a value, and its
+  /// style covers the whole range.
+  final List<XlsxRange> merges;
 }
