@@ -35,8 +35,8 @@ String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
 
 /// `'Sheet'!$A$1:$C$3`, escaped for XML.
 String _absolute(String sheet, CellArea area) => escapeXml(
-  "${_quoted(sheet)}!\$${columnName(area.firstColumn)}\$${area.firstRow + 1}"
-  ":\$${columnName(area.lastColumn)}\$${area.lastRow + 1}",
+  '${_quoted(sheet)}!\$${columnName(area.firstColumn)}\$${area.firstRow + 1}'
+  ':\$${columnName(area.lastColumn)}\$${area.lastRow + 1}',
 );
 
 String _quoted(String sheet) => "'${sheet.replaceAll("'", "''")}'";
