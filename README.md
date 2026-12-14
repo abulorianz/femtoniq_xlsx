@@ -48,6 +48,9 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
 - Merged cells, frozen rows and columns, and filter buttons.
 - Formulas.
 - Print setup: paper, orientation, margins, fit to width and repeated rows.
+- Data validation and conditional formatting.
+- Links, comments and sheet protection.
+- Row by row writing for large files.
 - The same input gives the same bytes.
 
 It throws `ArgumentError` for an empty workbook, an invalid or reserved sheet
@@ -124,6 +127,44 @@ arguments. The file holds no result: the application that opens it calculates,
 and some viewers show the cell empty. Never build a formula from text you do not
 trust; use `XlsxText`, which is never a formula.
 
+## Rules, links and comments
+
+```dart
+XlsxSheet(
+  name: 'Invoices',
+  rows: rows,
+  validations: const [
+    XlsxValidation.list(XlsxRange('C2:C100'), ['Paid', 'Due']),
+    XlsxValidation.number(XlsxRange('B2:B100'), min: '0', max: '1000000'),
+  ],
+  conditionalFormats: const [
+    XlsxConditionalFormat.greaterThan(
+      XlsxRange('B2:B100'),
+      '100000',
+      fill: XlsxColor(0xFFC7CE),
+    ),
+  ],
+  links: const [XlsxHyperlink('A1', 'https://example.com')],
+  comments: const [XlsxComment('B1', 'Amounts in IQD')],
+  protection: const XlsxProtection(password: '1234'),
+);
+```
+
+- A validation is checked by Excel while typing; values already written are not
+  checked. Ranges cannot overlap. A list is at most 255 characters and its
+  values hold no comma. `XlsxValidation.date` takes `from` and `to`.
+- A conditional format can also use `lessThan`, `between`, `equalTo` or
+  `containsText`, and `textColor`. Where two match, the first one wins.
+- A link takes an `http`, `https` or `mailto` address. It does not change how
+  the cell looks.
+- On a protected sheet, cells styled `XlsxStyle(locked: false)` stay editable.
+
+**Sheet protection is not security.** The file is not encrypted, the password is
+kept as a weak 16-bit hash, and anyone can remove it. It only guards against
+changes made by mistake.
+
+`addSheet` of `XlsxStreamWriter` takes the same parameters.
+
 ## Large files
 
 `XlsxStreamWriter` writes row by row, so the rows are not held in memory:
@@ -149,7 +190,8 @@ The output is any `Sink<List<int>>`. Sheets are written one after the other, and
 starting a sheet finishes the one before it. A finished row cannot be changed.
 
 `addSheet` takes `columnWidths`, `rightToLeft`, `merges`, `freezeRows`,
-`freezeColumns`, `filter` and `printSetup`. There is no `autoWidth`, because it
+`freezeColumns`, `filter`, `printSetup`, `validations`, `conditionalFormats`,
+`links`, `comments` and `protection`. There is no `autoWidth`, because it
 needs every row before the first one is written.
 
 With `dart:io` (mobile, desktop and server) rows are compressed and passed on as
