@@ -6,3 +6,4 @@ const int maxColumns = 16384;
 const int maxText = 32767;
 const int maxSheetName = 31;
 const int maxColumnWidth = 255;
+const int maxFormula = 8192;

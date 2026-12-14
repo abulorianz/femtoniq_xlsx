@@ -1,6 +1,7 @@
 import 'xlsx_cell.dart';
 import 'xlsx_date_value.dart';
 import 'xlsx_format.dart';
+import 'xlsx_formula.dart';
 import 'xlsx_freeze.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_merges.dart';
@@ -144,8 +145,14 @@ String _cell(
 ) {
   final style = cell.style ?? rowStyle;
   final format = style.format;
+  if (cell is XlsxFormula) {
+    final index = styles.indexOf(style, formatCode: format?.code ?? 'General');
+    return '<c r="$reference" s="$index">'
+        '<f>${formulaXml(cell.formula)}</f></c>';
+  }
   // `number` is null for what can only be stored as text.
   final (String? number, String text, String ownFormat) = switch (cell) {
+    XlsxFormula() => throw StateError('written above'),
     XlsxText(:final value) => (null, value, 'General'),
     XlsxNumber(:final value) when cell.fitsExcel => (
       value,
