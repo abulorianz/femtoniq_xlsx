@@ -1,3 +1,10 @@
+## 0.4.0
+
+- Merged cells, frozen rows and columns, and filter buttons.
+- Automatic column widths.
+- Formulas: `XlsxFormula`.
+- Print setup: paper, orientation, margins, fit to width and repeated rows.
+
 ## 0.3.0
 
 - Date and date-time cells: `XlsxDate` and `XlsxDateTime`.
