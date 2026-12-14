@@ -33,13 +33,14 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
 - Text in any language, with right-to-left sheets (`rightToLeft: true`).
 - Text is never a formula, so `=1+1` stays text.
 - Numbers from plain decimal text, shown with thousands separators and their
-  own decimals. Above 15 significant digits the value is written as text,
-  because Excel would change it.
+  own decimals. Above 15 significant digits or 30 decimals the value is written
+  as text, because Excel would change or hide digits.
 - Bold rows and column widths.
 - The same input gives the same bytes.
 
-It throws `ArgumentError` for an empty workbook, an invalid sheet name, too
-many rows or columns, or a cell over 32767 characters. Text is never cut.
+It throws `ArgumentError` for an empty workbook, an invalid or reserved sheet
+name, too many rows or columns, a column width outside 0 to 255, or a cell over
+32767 characters. Text is never cut.
 Characters that XML cannot hold, such as most control characters, are removed.
 
 ## Not supported

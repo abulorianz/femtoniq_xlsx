@@ -11,6 +11,10 @@ const int _maxRows = 1048576;
 const int _maxColumns = 16384;
 const int _maxText = 32767;
 const int _maxSheetName = 31;
+const int _maxColumnWidth = 255;
+
+// Excel keeps this sheet name for itself, in any letter case.
+const String _reservedName = 'history';
 
 const String _xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const String _main =
@@ -93,6 +97,7 @@ void _checkNames(List<XlsxSheet> sheets) {
         name.startsWith("'") ||
         name.endsWith("'") ||
         name.contains(RegExp(r'[\[\]:*?/\\]')) ||
+        name.toLowerCase() == _reservedName ||
         !seen.add(name.toLowerCase())) {
       throw ArgumentError.value(name, 'name', 'not a sheet name Excel takes');
     }
@@ -108,11 +113,22 @@ String _worksheet(XlsxSheet sheet, _Styles styles) {
     '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}/></sheetViews>',
   );
   if (sheet.columnWidths.isNotEmpty) {
+    if (sheet.columnWidths.length > _maxColumns) {
+      throw ArgumentError.value(
+        sheet.columnWidths.length,
+        'columnWidths',
+        'too many columns',
+      );
+    }
     out.write('<cols>');
     for (var i = 0; i < sheet.columnWidths.length; i++) {
+      final width = sheet.columnWidths[i];
+      if (width < 0 || width > _maxColumnWidth) {
+        throw ArgumentError.value(width, 'columnWidths', 'not from 0 to 255');
+      }
       out.write(
         '<col min="${i + 1}" max="${i + 1}" '
-        'width="${sheet.columnWidths[i]}" customWidth="1"/>',
+        'width="$width" customWidth="1"/>',
       );
     }
     out.write('</cols>');

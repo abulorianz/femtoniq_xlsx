@@ -109,6 +109,49 @@ void main() {
     );
   });
 
+  test('a column width outside 0 to 255 is refused', () {
+    XlsxSheet wide(List<int> widths) => XlsxSheet(
+      name: 'a',
+      rows: const <List<XlsxCell?>>[],
+      columnWidths: widths,
+    );
+    for (final widths in <List<int>>[
+      <int>[-1],
+      <int>[256],
+      List<int>.filled(16385, 10),
+    ]) {
+      expect(() => encodeXlsx(<XlsxSheet>[wide(widths)]), throwsArgumentError);
+    }
+    expect(
+      () => encodeXlsx(<XlsxSheet>[
+        wide(<int>[0, 255]),
+      ]),
+      returnsNormally,
+    );
+  });
+
+  test('more decimals than Excel can show are written as text', () {
+    final thirty = '0.${'0' * 29}1';
+    final more = '0.${'0' * 30}1';
+    expect(XlsxNumber(thirty).fitsExcel, isTrue);
+    expect(XlsxNumber(more).fitsExcel, isFalse);
+    final xml = _sheet(<XlsxCell?>[XlsxNumber(more)]);
+    expect(xml, contains('t="inlineStr"'));
+    expect(xml, contains('>$more</t>'));
+  });
+
+  test('the sheet name Excel reserves is refused in any case', () {
+    for (final name in <String>['History', 'history', 'HISTORY']) {
+      expect(
+        () => encodeXlsx(<XlsxSheet>[
+          XlsxSheet(name: name, rows: const <List<XlsxCell?>>[]),
+        ]),
+        throwsArgumentError,
+        reason: name,
+      );
+    }
+  });
+
   test('the same content gives the same bytes', () {
     const sheets = <XlsxSheet>[
       XlsxSheet(
