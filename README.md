@@ -11,11 +11,16 @@ and the only runtime dependency is `archive`.
 ```dart
 import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
 
+const header = XlsxStyle(
+  font: XlsxFont(bold: true, color: XlsxColor(0xFFFFFF)),
+  fill: XlsxColor(0x1F4E78),
+);
+
 final bytes = encodeXlsx(<XlsxSheet>[
   XlsxSheet(
     name: 'Report',
     columnWidths: const <int>[30, 14],
-    boldRows: const <int>{0},
+    rowStyles: const <int, XlsxStyle>{0: header},
     rows: <List<XlsxCell?>>[
       const <XlsxCell?>[XlsxText('Name'), XlsxText('Amount')],
       <XlsxCell?>[const XlsxText('Ali'), XlsxNumber('125000.250')],
@@ -35,7 +40,10 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
 - Numbers from plain decimal text, shown with thousands separators and their
   own decimals. Above 15 significant digits or 30 decimals the value is written
   as text, because Excel would change or hide digits.
-- Bold rows and column widths.
+- Styles for a cell or a whole row: font, fill color, borders, alignment and
+  text wrapping.
+- Number formats: number, percent, text or your own Excel format code.
+- Column widths.
 - The same input gives the same bytes.
 
 It throws `ArgumentError` for an empty workbook, an invalid or reserved sheet
@@ -43,9 +51,23 @@ name, too many rows or columns, a column width outside 0 to 255, or a cell over
 32767 characters. Text is never cut.
 Characters that XML cannot hold, such as most control characters, are removed.
 
+## Styles
+
+```dart
+const money = XlsxStyle(format: XlsxFormat.custom('#,##0 "IQD"'));
+XlsxNumber('125000', style: money);
+```
+
+The style of a cell replaces the style of its row; they are not merged. A row
+style applies only to cells that are not `null`. Without a format, a number
+keeps its own decimals. A format changes what is shown, not the stored value,
+except `XlsxFormat.text`, which stores the number as text.
+
+`boldRows` is deprecated and will be removed in 1.0.0. Use `rowStyles`.
+
 ## Not supported
 
-Reading files, formulas, date cells, colors, merged cells and images.
+Reading files, formulas, date cells, merged cells and images.
 
 The workbook is built in memory. For large data, call `encodeXlsx` off the main
 isolate.
