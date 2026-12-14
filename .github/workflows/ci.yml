@@ -28,6 +28,9 @@ jobs:
         run: dart analyze --fatal-infos
       - name: Test
         run: dart test
+      - name: Test on Node, without dart:io
+        if: matrix.sdk == 'stable'
+        run: dart test -p node
       - name: Example
         run: dart run example/example.dart
       - name: Test with the lowest allowed archive
