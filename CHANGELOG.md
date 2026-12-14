@@ -1,3 +1,7 @@
+## 0.3.0
+
+- Date and date-time cells: `XlsxDate` and `XlsxDateTime`.
+
 ## 0.2.0
 
 - Styles for cells and rows: font, fill, borders, alignment and wrapping.
