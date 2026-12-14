@@ -1,7 +1,9 @@
 import 'xlsx_cell.dart';
+import 'xlsx_chart.dart';
 import 'xlsx_comment.dart';
 import 'xlsx_conditional_format.dart';
 import 'xlsx_hyperlink.dart';
+import 'xlsx_image.dart';
 import 'xlsx_print_setup.dart';
 import 'xlsx_protection.dart';
 import 'xlsx_range.dart';
@@ -29,6 +31,8 @@ final class XlsxSheet {
     this.links = const <XlsxHyperlink>[],
     this.comments = const <XlsxComment>[],
     this.protection,
+    this.images = const <XlsxImage>[],
+    this.charts = const <XlsxChart>[],
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -85,4 +89,10 @@ final class XlsxSheet {
 
   /// Stops editing the sheet when given.
   final XlsxProtection? protection;
+
+  /// Pictures laid over the cells.
+  final List<XlsxImage> images;
+
+  /// Charts laid over the cells.
+  final List<XlsxChart> charts;
 }

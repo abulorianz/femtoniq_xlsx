@@ -1,12 +1,15 @@
 import 'dart:async' show StreamSink;
 import 'dart:convert' show utf8;
+import 'dart:typed_data' show Uint8List;
 
 import '../xlsx_cell.dart';
+import '../xlsx_chart.dart';
 import '../xlsx_columns.dart';
 import '../xlsx_comment.dart';
 import '../xlsx_conditional_format.dart';
 import '../xlsx_extras.dart';
 import '../xlsx_hyperlink.dart';
+import '../xlsx_image.dart';
 import '../xlsx_limits.dart';
 import '../xlsx_merges.dart';
 import '../xlsx_package.dart';
@@ -42,6 +45,7 @@ final class XlsxStreamWriter {
   final Set<String> _names = <String>{};
   // The parts beside the worksheets, written at the end.
   final Map<String, String> _parts = <String, String>{};
+  final Map<String, Uint8List> _media = <String, Uint8List>{};
   late final XlsxZip _zip = XlsxZip(_sink.add);
   XlsxStreamSheet? _current;
   var _calculates = false;
@@ -64,6 +68,8 @@ final class XlsxStreamWriter {
     List<XlsxHyperlink> links = const <XlsxHyperlink>[],
     List<XlsxComment> comments = const <XlsxComment>[],
     XlsxProtection? protection,
+    List<XlsxImage> images = const <XlsxImage>[],
+    List<XlsxChart> charts = const <XlsxChart>[],
   }) {
     _checkOpen();
     final sheet = XlsxSheet(
@@ -81,6 +87,8 @@ final class XlsxStreamWriter {
       links: links,
       comments: comments,
       protection: protection,
+      images: images,
+      charts: charts,
     );
     // Everything is checked before a byte of this sheet is written.
     final areas = mergedAreas(merges, const []);
@@ -100,6 +108,7 @@ final class XlsxStreamWriter {
     _sheets.add(sheet);
     final entry = _zip.open(worksheetPath(_sheets.length));
     _parts.addAll(extras.parts);
+    _media.addAll(extras.media);
     return _current = XlsxStreamSheet._(
       this,
       sheet,
@@ -122,6 +131,11 @@ final class XlsxStreamWriter {
       ..add(utf8.encode(content))
       ..close();
     _parts.forEach(write);
+    _media.forEach(
+      (path, bytes) => _zip.open(path)
+        ..add(bytes)
+        ..close(),
+    );
     packageParts(
       _sheets,
       _styles,

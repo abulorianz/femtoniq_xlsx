@@ -1,3 +1,8 @@
+## 0.7.0
+
+- Pictures: PNG and JPEG.
+- Charts: column, bar, line and pie.
+
 ## 0.6.0
 
 - Data validation: drop-down lists and bounds for numbers and dates.
