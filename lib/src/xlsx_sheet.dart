@@ -1,4 +1,5 @@
 import 'xlsx_cell.dart';
+import 'xlsx_print_setup.dart';
 import 'xlsx_range.dart';
 import 'xlsx_style.dart';
 
@@ -16,6 +17,7 @@ final class XlsxSheet {
     this.freezeRows = 0,
     this.freezeColumns = 0,
     this.filter,
+    this.printSetup,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -51,4 +53,6 @@ final class XlsxSheet {
 
   /// The range with filter buttons on its first row, header included.
   final XlsxRange? filter;
+
+  final XlsxPrintSetup? printSetup;
 }

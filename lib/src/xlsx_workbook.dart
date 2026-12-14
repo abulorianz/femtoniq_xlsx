@@ -1,4 +1,5 @@
 import 'xlsx_cell.dart';
+import 'xlsx_limits.dart';
 import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
 import 'xlsx_sheet.dart';
@@ -23,6 +24,17 @@ String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
       names.write(
         '<definedName name="_xlnm._FilterDatabase" localSheetId="$i" '
         'hidden="1">${_absolute(sheet.name, areaOf(filter))}</definedName>',
+      );
+    }
+    final repeat = sheet.printSetup?.repeatRows ?? 0;
+    if (repeat < 0 || repeat > maxRows) {
+      throw ArgumentError.value(repeat, 'repeatRows', 'not inside a sheet');
+    }
+    if (repeat > 0) {
+      final rows = escapeXml('${_quoted(sheet.name)}!\$1:\$$repeat');
+      names.write(
+        '<definedName name="_xlnm.Print_Titles" localSheetId="$i">'
+        '$rows</definedName>',
       );
     }
   }
