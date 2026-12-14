@@ -1,3 +1,9 @@
+## 0.2.0
+
+- Styles for cells and rows: font, fill, borders, alignment and wrapping.
+- Number formats: number, percent, text and custom codes.
+- Deprecated `XlsxSheet.boldRows`; use `rowStyles`.
+
 ## 0.1.0
 
 - First version: write-only workbooks with text, exact decimal numbers, bold
