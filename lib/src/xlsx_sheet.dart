@@ -1,4 +1,6 @@
 import 'xlsx_cell.dart';
+import 'xlsx_print_setup.dart';
+import 'xlsx_range.dart';
 import 'xlsx_style.dart';
 
 /// One sheet of a workbook.
@@ -11,6 +13,12 @@ final class XlsxSheet {
     this.boldRows = const <int>{},
     this.columnWidths = const <int>[],
     this.rightToLeft = false,
+    this.merges = const <XlsxRange>[],
+    this.freezeRows = 0,
+    this.freezeColumns = 0,
+    this.filter,
+    this.printSetup,
+    this.autoWidth = false,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -33,4 +41,23 @@ final class XlsxSheet {
 
   /// Column A on the right, for right-to-left languages such as Arabic.
   final bool rightToLeft;
+
+  /// Cells shown as one. Only the first cell of a range holds a value, and its
+  /// style covers the whole range.
+  final List<XlsxRange> merges;
+
+  /// The number of top rows that stay in place while scrolling.
+  final int freezeRows;
+
+  /// The number of first columns that stay in place while scrolling.
+  final int freezeColumns;
+
+  /// The range with filter buttons on its first row, header included.
+  final XlsxRange? filter;
+
+  final XlsxPrintSetup? printSetup;
+
+  /// Estimates a width for each column without one in [columnWidths]. It
+  /// counts characters, so it is close but not exact.
+  final bool autoWidth;
 }
