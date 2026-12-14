@@ -187,8 +187,13 @@ XlsxSheet(
 ```
 
 - A picture is PNG or JPEG, placed on a cell and sized in pixels.
-- A chart is `column`, `bar`, `line` or `pie`, sized in pixels (480 by 280 by
-  default). A pie takes one series.
+- A chart is `column`, `bar`, `line`, `area`, `pie` or `doughnut`, sized in
+  pixels (480 by 280 by default). A pie or a doughnut takes one series.
+- `dataLabels` writes the values, or percentages on a pie or a doughnut.
+  `legend: false` hides the legend.
+- Charts with axes take `categoryTitle` and `valueTitle`. `column`, `bar` and
+  `area` can be `stacked`.
+- `XlsxSeries('Amount', range, color: XlsxColor(0x2E75B6))` sets a color.
 - `categories` and `values` are one row or one column of the same sheet, of the
   same length. The file holds no copy of the values, so a viewer that does not
   read the cells may show the chart empty.
