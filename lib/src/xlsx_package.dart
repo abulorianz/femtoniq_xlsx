@@ -24,6 +24,32 @@ const String _vmlType =
     '<Default Extension="vml" ContentType='
     '"application/vnd.openxmlformats-officedocument.vmlDrawing"/>';
 
+const String _imageTypes =
+    '<Default Extension="png" ContentType="image/png"/>'
+    '<Default Extension="jpeg" ContentType="image/jpeg"/>';
+
+const String _officeType = 'application/vnd.openxmlformats-officedocument';
+
+String _drawingTypes(List<XlsxSheet> sheets) {
+  final out = StringBuffer();
+  var charts = 0;
+  for (var i = 0; i < sheets.length; i++) {
+    final sheet = sheets[i];
+    if (sheet.images.isEmpty && sheet.charts.isEmpty) continue;
+    out.write(
+      '<Override PartName="/xl/drawings/drawing${i + 1}.xml" '
+      'ContentType="$_officeType.drawing+xml"/>',
+    );
+    for (var j = 0; j < sheet.charts.length; j++) {
+      out.write(
+        '<Override PartName="/xl/charts/chart${++charts}.xml" '
+        'ContentType="$_officeType.drawingml.chart+xml"/>',
+      );
+    }
+  }
+  return out.toString();
+}
+
 /// Where the worksheet numbered [number], from 1, is stored.
 String worksheetPath(int number) => 'xl/worksheets/sheet$number.xml';
 
@@ -40,6 +66,8 @@ Map<String, String> packageParts(
       '"application/vnd.openxmlformats-package.relationships+xml"/>'
       '<Default Extension="xml" ContentType="application/xml"/>'
       '${sheets.any((sheet) => sheet.comments.isNotEmpty) ? _vmlType : ''}'
+      '${sheets.any((sheet) => sheet.images.isNotEmpty) ? _imageTypes : ''}'
+      '${_drawingTypes(sheets)}'
       '<Override PartName="/xl/workbook.xml" '
       'ContentType="$_contentType.sheet.main+xml"/>'
       '<Override PartName="/xl/styles.xml" '

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
@@ -18,6 +19,13 @@ const XlsxStyle money = XlsxStyle(format: XlsxFormat.custom('#,##0 "IQD"'));
 
 // Stays editable although the sheet is protected.
 const XlsxStyle status = XlsxStyle(locked: false);
+
+// A small striped picture standing in for a logo.
+final String logo =
+    'iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAIAAAC6iKlyAAAAZ0lEQVR42u3aUQ0AIAhF'
+    'UZrYiDy2lxIM3TzsBmDn+8XKrYECAWjQAg0aNAXQX0Cf1ut9+uXfQIMGDRo0aNCgQYMG'
+    'DRo0aNCgQYMGDRo0aNCgQYMGDRo0aNCgDWgslQQaNGiBBi3Q1yoWyvxHzAPFnQAAAABJ'
+    'RU5ErkJggg==';
 
 void main() {
   File('example.xlsx').writeAsBytesSync(
@@ -48,6 +56,22 @@ void main() {
         links: const <XlsxHyperlink>[XlsxHyperlink('A6', 'https://dart.dev')],
         comments: const <XlsxComment>[XlsxComment('B2', 'Amounts in IQD')],
         protection: const XlsxProtection(),
+        images: <XlsxImage>[
+          XlsxImage(
+            cell: 'F1',
+            bytes: base64Decode(logo),
+            width: 120,
+            height: 40,
+          ),
+        ],
+        charts: const <XlsxChart>[
+          XlsxChart.column(
+            cell: 'F4',
+            title: 'Sales',
+            categories: XlsxRange('A3:A4'),
+            series: <XlsxSeries>[XlsxSeries('Amount', XlsxRange('B3:B4'))],
+          ),
+        ],
         rows: <List<XlsxCell?>>[
           const <XlsxCell?>[XlsxText('Sales report')],
           const <XlsxCell?>[
