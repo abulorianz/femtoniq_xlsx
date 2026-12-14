@@ -1,10 +1,13 @@
 import 'xlsx_cell.dart';
+import 'xlsx_style.dart';
 
 /// One sheet of a workbook.
 final class XlsxSheet {
   const XlsxSheet({
     required this.name,
     required this.rows,
+    this.rowStyles = const <int, XlsxStyle>{},
+    @Deprecated('Use rowStyles. It will be removed in 1.0.0.')
     this.boldRows = const <int>{},
     this.columnWidths = const <int>[],
     this.rightToLeft = false,
@@ -17,7 +20,12 @@ final class XlsxSheet {
   /// The cells from the first row down; `null` leaves a cell empty.
   final List<List<XlsxCell?>> rows;
 
-  /// The indexes in [rows] written in bold (titles, headers, totals).
+  /// The style of whole rows, by index in [rows]. It applies to the cells that
+  /// are not `null` and have no style of their own.
+  final Map<int, XlsxStyle> rowStyles;
+
+  /// The indexes in [rows] written in bold. A row in [rowStyles] ignores this.
+  @Deprecated('Use rowStyles. It will be removed in 1.0.0.')
   final Set<int> boldRows;
 
   /// Widths in characters (0 to 255), from the first column.

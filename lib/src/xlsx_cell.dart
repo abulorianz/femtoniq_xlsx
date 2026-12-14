@@ -1,13 +1,18 @@
+import 'xlsx_style.dart';
+
 /// One cell of a sheet.
 ///
 /// Text is stored as text, never as a formula, so a value that starts with
 /// `=` cannot run anything when the file is opened.
 sealed class XlsxCell {
-  const XlsxCell();
+  const XlsxCell({this.style});
+
+  /// Replaces the style of the row when given.
+  final XlsxStyle? style;
 }
 
 final class XlsxText extends XlsxCell {
-  const XlsxText(this.value);
+  const XlsxText(this.value, {super.style});
 
   final String value;
 }
@@ -16,7 +21,7 @@ final class XlsxText extends XlsxCell {
 /// never passes through a floating point type here.
 final class XlsxNumber extends XlsxCell {
   /// Throws [ArgumentError] when [value] is not plain decimal text.
-  XlsxNumber(this.value) {
+  XlsxNumber(this.value, {super.style}) {
     if (!_plain.hasMatch(value)) {
       throw ArgumentError.value(value, 'value', 'not plain decimal text');
     }
