@@ -32,10 +32,10 @@ final class XlsxNumber extends XlsxCell {
   bool get fitsExcel =>
       scale <= 30 &&
       value
-          .replaceAll(RegExp(r'[-.]'), '')
-          .replaceFirst(RegExp(r'^0+'), '')
-          .length <=
-      15;
+              .replaceAll(RegExp(r'[-.]'), '')
+              .replaceFirst(RegExp(r'^0+'), '')
+              .length <=
+          15;
 
   /// The digits after the point.
   int get scale {
