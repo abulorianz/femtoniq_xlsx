@@ -13,6 +13,8 @@ final class XlsxSheet {
     this.columnWidths = const <int>[],
     this.rightToLeft = false,
     this.merges = const <XlsxRange>[],
+    this.freezeRows = 0,
+    this.freezeColumns = 0,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -39,4 +41,10 @@ final class XlsxSheet {
   /// Cells shown as one. Only the first cell of a range holds a value, and its
   /// style covers the whole range.
   final List<XlsxRange> merges;
+
+  /// The number of top rows that stay in place while scrolling.
+  final int freezeRows;
+
+  /// The number of first columns that stay in place while scrolling.
+  final int freezeColumns;
 }
