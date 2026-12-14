@@ -1,3 +1,10 @@
+## 0.6.0
+
+- Data validation: drop-down lists and bounds for numbers and dates.
+- Conditional formatting: fill and text color by value.
+- Links (`http`, `https`, `mailto`) and comments.
+- Sheet protection, and `XlsxStyle.locked` for cells that stay editable.
+
 ## 0.5.0
 
 - Streaming: `XlsxStreamWriter` writes a workbook row by row for large data.

@@ -1,11 +1,13 @@
 import 'xlsx_cell.dart';
 import 'xlsx_columns.dart';
 import 'xlsx_date_value.dart';
+import 'xlsx_extras.dart';
 import 'xlsx_format.dart';
 import 'xlsx_formula.dart';
 import 'xlsx_freeze.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_merges.dart';
+import 'xlsx_package.dart';
 import 'xlsx_page.dart';
 import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
@@ -15,13 +17,17 @@ import 'xlsx_style_sheet.dart';
 import 'xlsx_xml.dart';
 
 /// The XML of one worksheet.
-String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
+String worksheetXml(
+  XlsxSheet sheet,
+  XlsxStyleSheet styles,
+  SheetExtras extras,
+) {
   if (sheet.rows.length > maxRows) {
     throw ArgumentError.value(sheet.rows.length, 'rows', 'too many rows');
   }
   final areas = mergedAreas(sheet.merges, sheet.rows);
   final columns = columnsXml(sheet, areas, (row) => _rowStyle(sheet, row));
-  final out = StringBuffer(worksheetHead(sheet, columns));
+  final out = StringBuffer(worksheetHead(sheet, columns, extras));
   final covered = <int, Map<int, int>>{};
   for (final area in areas) {
     if (area.firstRow >= sheet.rows.length) continue;
@@ -37,15 +43,16 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
     final row = r < sheet.rows.length ? sheet.rows[r] : const <XlsxCell?>[];
     out.write(rowXml(r, row, _rowStyle(sheet, r), covered[r], styles));
   }
-  out.write(worksheetTail(sheet, areas));
+  out.write(worksheetTail(sheet, areas, extras));
   return out.toString();
 }
 
 /// What comes before the rows, up to the opening of `sheetData`.
 /// [columns] is the `cols` element, or empty.
-String worksheetHead(XlsxSheet sheet, String columns) {
+String worksheetHead(XlsxSheet sheet, String columns, SheetExtras extras) {
   final fitToPage = sheet.printSetup?.fitToWidth ?? false;
-  return '<worksheet xmlns="$spreadsheetNamespace">'
+  return '<worksheet xmlns="$spreadsheetNamespace"'
+      '${extras.refersOut ? ' xmlns:r="$officeRelations"' : ''}>'
       '${fitToPage ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}'
       '<sheetViews><sheetView workbookViewId="0"'
       '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}>'
@@ -55,8 +62,12 @@ String worksheetHead(XlsxSheet sheet, String columns) {
 }
 
 /// What comes after the rows.
-String worksheetTail(XlsxSheet sheet, List<CellArea> areas) {
-  final out = StringBuffer('</sheetData>');
+String worksheetTail(
+  XlsxSheet sheet,
+  List<CellArea> areas,
+  SheetExtras extras,
+) {
+  final out = StringBuffer('</sheetData>${extras.protection}');
   final filter = sheet.filter;
   if (filter != null) {
     out.write('<autoFilter ref="${referenceOf(areaOf(filter))}"/>');
@@ -68,9 +79,10 @@ String worksheetTail(XlsxSheet sheet, List<CellArea> areas) {
     }
     out.write('</mergeCells>');
   }
+  out.write(extras.rules);
   final printSetup = sheet.printSetup;
   if (printSetup != null) out.write(pageXml(printSetup));
-  out.write('</worksheet>');
+  out.write('${extras.drawing}</worksheet>');
   return out.toString();
 }
 

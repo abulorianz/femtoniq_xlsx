@@ -3,15 +3,21 @@ import 'dart:convert' show utf8;
 
 import '../xlsx_cell.dart';
 import '../xlsx_columns.dart';
+import '../xlsx_comment.dart';
+import '../xlsx_conditional_format.dart';
+import '../xlsx_extras.dart';
+import '../xlsx_hyperlink.dart';
 import '../xlsx_limits.dart';
 import '../xlsx_merges.dart';
 import '../xlsx_package.dart';
 import '../xlsx_page.dart';
 import '../xlsx_print_setup.dart';
+import '../xlsx_protection.dart';
 import '../xlsx_range.dart';
 import '../xlsx_sheet.dart';
 import '../xlsx_style.dart';
 import '../xlsx_style_sheet.dart';
+import '../xlsx_validation.dart';
 import '../xlsx_workbook.dart';
 import '../xlsx_worksheet.dart';
 import 'xlsx_zip.dart';
@@ -34,6 +40,8 @@ final class XlsxStreamWriter {
   final XlsxStyleSheet _styles = XlsxStyleSheet();
   final List<XlsxSheet> _sheets = <XlsxSheet>[];
   final Set<String> _names = <String>{};
+  // The parts beside the worksheets, written at the end.
+  final Map<String, String> _parts = <String, String>{};
   late final XlsxZip _zip = XlsxZip(_sink.add);
   XlsxStreamSheet? _current;
   var _calculates = false;
@@ -50,6 +58,12 @@ final class XlsxStreamWriter {
     int freezeColumns = 0,
     XlsxRange? filter,
     XlsxPrintSetup? printSetup,
+    List<XlsxValidation> validations = const <XlsxValidation>[],
+    List<XlsxConditionalFormat> conditionalFormats =
+        const <XlsxConditionalFormat>[],
+    List<XlsxHyperlink> links = const <XlsxHyperlink>[],
+    List<XlsxComment> comments = const <XlsxComment>[],
+    XlsxProtection? protection,
   }) {
     _checkOpen();
     final sheet = XlsxSheet(
@@ -62,12 +76,19 @@ final class XlsxStreamWriter {
       freezeColumns: freezeColumns,
       filter: filter,
       printSetup: printSetup,
+      validations: validations,
+      conditionalFormats: conditionalFormats,
+      links: links,
+      comments: comments,
+      protection: protection,
     );
     // Everything is checked before a byte of this sheet is written.
     final areas = mergedAreas(merges, const []);
+    final extras = SheetExtras.of(sheet, _sheets, _styles);
     final head = worksheetHead(
       sheet,
       columnsXml(sheet, areas, (_) => const XlsxStyle()),
+      extras,
     );
     if (filter != null) areaOf(filter);
     if (printSetup != null) {
@@ -78,7 +99,15 @@ final class XlsxStreamWriter {
     _current?._finish();
     _sheets.add(sheet);
     final entry = _zip.open(worksheetPath(_sheets.length));
-    return _current = XlsxStreamSheet._(this, sheet, areas, entry, head);
+    _parts.addAll(extras.parts);
+    return _current = XlsxStreamSheet._(
+      this,
+      sheet,
+      areas,
+      extras,
+      entry,
+      head,
+    );
   }
 
   /// Writes the rest of the file, then closes the sink.
@@ -89,11 +118,15 @@ final class XlsxStreamWriter {
     }
     _closed = true;
     _current?._finish();
-    packageParts(_sheets, _styles, calculates: _calculates).forEach(
-      (path, content) => _zip.open(path)
-        ..add(utf8.encode('$xmlDeclaration$content'))
-        ..close(),
-    );
+    void write(String path, String content) => _zip.open(path)
+      ..add(utf8.encode(content))
+      ..close();
+    _parts.forEach(write);
+    packageParts(
+      _sheets,
+      _styles,
+      calculates: _calculates,
+    ).forEach((path, content) => write(path, '$xmlDeclaration$content'));
     _zip.finish();
     final sink = _sink;
     if (sink is StreamSink<List<int>>) {
