@@ -16,13 +16,18 @@ void main() {
     encodeXlsx(<XlsxSheet>[
       XlsxSheet(
         name: 'Report',
-        columnWidths: const <int>[30, 14],
+        columnWidths: const <int>[30, 14, 18],
         rowStyles: const <int, XlsxStyle>{0: header},
         rows: <List<XlsxCell?>>[
-          const <XlsxCell?>[XlsxText('Name'), XlsxText('Amount')],
+          const <XlsxCell?>[
+            XlsxText('Name'),
+            XlsxText('Amount'),
+            XlsxText('Date'),
+          ],
           <XlsxCell?>[
             const XlsxText('Ali'),
             XlsxNumber('125000', style: money),
+            XlsxDate(DateTime(2026, 12, 14)),
           ],
         ],
       ),

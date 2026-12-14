@@ -48,3 +48,24 @@ final class XlsxNumber extends XlsxCell {
     return point < 0 ? 0 : value.length - point - 1;
   }
 }
+
+/// A calendar day. Only the year, month and day of [value] are used.
+///
+/// Shown as `yyyy-mm-dd` unless the style has a format. A day before
+/// 1900-03-01 or after 9999-12-31 is written as text.
+final class XlsxDate extends XlsxCell {
+  const XlsxDate(this.value, {super.style});
+
+  final DateTime value;
+}
+
+/// A day and a time of day, to the millisecond, exactly as [value] reads on a
+/// clock: no time zone conversion.
+///
+/// Shown as `yyyy-mm-dd hh:mm` unless the style has a format. A day before
+/// 1900-03-01 or after 9999-12-31 is written as text.
+final class XlsxDateTime extends XlsxCell {
+  const XlsxDateTime(this.value, {super.style});
+
+  final DateTime value;
+}
