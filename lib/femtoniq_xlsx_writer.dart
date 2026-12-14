@@ -3,9 +3,11 @@
 ///
 /// Write-only: sheets, text, exact decimal numbers, dates, styles,
 /// number formats, formulas, merged cells, frozen panes, filters, print setup,
-/// column widths and right-to-left.
+/// column widths and right-to-left. Large files can be written row by row.
 library;
 
+export 'src/stream/xlsx_stream_writer.dart'
+    show XlsxStreamSheet, XlsxStreamWriter;
 export 'src/xlsx_cell.dart';
 export 'src/xlsx_encoder.dart' show encodeXlsx;
 export 'src/xlsx_format.dart';

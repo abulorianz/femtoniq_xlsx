@@ -124,12 +124,44 @@ arguments. The file holds no result: the application that opens it calculates,
 and some viewers show the cell empty. Never build a formula from text you do not
 trust; use `XlsxText`, which is never a formula.
 
+## Large files
+
+`XlsxStreamWriter` writes row by row, so the rows are not held in memory:
+
+```dart
+import 'dart:io';
+
+Future<void> export(Iterable<(String, int)> sales) async {
+  final file = File('sales.xlsx').openWrite();
+  final writer = XlsxStreamWriter(file);
+  final sheet = writer.addSheet('Sales', freezeRows: 1);
+  sheet.addRow(const [XlsxText('Name'), XlsxText('Total')]);
+  var count = 0;
+  for (final (name, total) in sales) {
+    sheet.addRow([XlsxText(name), XlsxNumber('$total')]);
+    if (++count % 1000 == 0) await file.flush();
+  }
+  await writer.close(); // Also closes the file.
+}
+```
+
+The output is any `Sink<List<int>>`. Sheets are written one after the other, and
+starting a sheet finishes the one before it. A finished row cannot be changed.
+
+`addSheet` takes `columnWidths`, `rightToLeft`, `merges`, `freezeRows`,
+`freezeColumns`, `filter` and `printSetup`. There is no `autoWidth`, because it
+needs every row before the first one is written.
+
+With `dart:io` (mobile, desktop and server) rows are compressed and passed on as
+they are added. On the web each sheet is kept in memory until it is finished, and
+the sink you give decides where the bytes go.
+
 ## Not supported
 
 Reading files, calculating formulas, time-only values, durations and images.
 
-The workbook is built in memory. For large data, call `encodeXlsx` off the main
-isolate.
+`encodeXlsx` builds the workbook in memory. For large data, use
+`XlsxStreamWriter`, or call `encodeXlsx` off the main isolate.
 
 ## License
 

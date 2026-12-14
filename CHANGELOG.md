@@ -1,3 +1,7 @@
+## 0.5.0
+
+- Streaming: `XlsxStreamWriter` writes a workbook row by row for large data.
+
 ## 0.4.0
 
 - Merged cells, frozen rows and columns, and filter buttons.
