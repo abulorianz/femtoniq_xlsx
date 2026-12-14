@@ -18,6 +18,7 @@ final class XlsxSheet {
     this.freezeColumns = 0,
     this.filter,
     this.printSetup,
+    this.autoWidth = false,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -55,4 +56,8 @@ final class XlsxSheet {
   final XlsxRange? filter;
 
   final XlsxPrintSetup? printSetup;
+
+  /// Estimates a width for each column without one in [columnWidths]. It
+  /// counts characters, so it is close but not exact.
+  final bool autoWidth;
 }

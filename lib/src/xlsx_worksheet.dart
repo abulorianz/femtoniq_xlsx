@@ -1,4 +1,5 @@
 import 'xlsx_cell.dart';
+import 'xlsx_columns.dart';
 import 'xlsx_date_value.dart';
 import 'xlsx_format.dart';
 import 'xlsx_formula.dart';
@@ -28,28 +29,8 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
     '${freezeXml(sheet.freezeRows, sheet.freezeColumns)}'
     '</sheetView></sheetViews>',
   );
-  if (sheet.columnWidths.isNotEmpty) {
-    if (sheet.columnWidths.length > maxColumns) {
-      throw ArgumentError.value(
-        sheet.columnWidths.length,
-        'columnWidths',
-        'too many columns',
-      );
-    }
-    out.write('<cols>');
-    for (var i = 0; i < sheet.columnWidths.length; i++) {
-      final width = sheet.columnWidths[i];
-      if (width < 0 || width > maxColumnWidth) {
-        throw ArgumentError.value(width, 'columnWidths', 'not from 0 to 255');
-      }
-      out.write(
-        '<col min="${i + 1}" max="${i + 1}" '
-        'width="$width" customWidth="1"/>',
-      );
-    }
-    out.write('</cols>');
-  }
   final areas = mergedAreas(sheet.merges, sheet.rows);
+  out.write(columnsXml(sheet, areas, (row) => _rowStyle(sheet, row)));
   _writeRows(out, sheet, _coveredStyles(sheet, areas, styles), styles);
   final filter = sheet.filter;
   if (filter != null) {
