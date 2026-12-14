@@ -8,7 +8,6 @@ import 'xlsx_sheet.dart';
 import 'xlsx_style_sheet.dart';
 import 'xlsx_workbook.dart';
 import 'xlsx_worksheet.dart';
-import 'xlsx_xml.dart';
 
 // Excel keeps this sheet name for itself, in any letter case.
 const String _reservedName = 'history';
