@@ -1,6 +1,7 @@
 import 'xlsx_cell.dart';
 import 'xlsx_date_value.dart';
 import 'xlsx_format.dart';
+import 'xlsx_freeze.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_merges.dart';
 import 'xlsx_range.dart';
@@ -17,7 +18,9 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
   }
   final out = StringBuffer(
     '<worksheet xmlns="$spreadsheetNamespace"><sheetViews><sheetView workbookViewId="0"'
-    '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}/></sheetViews>',
+    '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}>'
+    '${freezeXml(sheet.freezeRows, sheet.freezeColumns)}'
+    '</sheetView></sheetViews>',
   );
   if (sheet.columnWidths.isNotEmpty) {
     if (sheet.columnWidths.length > maxColumns) {
