@@ -5,6 +5,7 @@ import 'xlsx_formula.dart';
 import 'xlsx_freeze.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_merges.dart';
+import 'xlsx_page.dart';
 import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
 import 'xlsx_sheet.dart';
@@ -17,8 +18,12 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
   if (sheet.rows.length > maxRows) {
     throw ArgumentError.value(sheet.rows.length, 'rows', 'too many rows');
   }
+  final printSetup = sheet.printSetup;
+  final fitToPage = printSetup?.fitToWidth ?? false;
   final out = StringBuffer(
-    '<worksheet xmlns="$spreadsheetNamespace"><sheetViews><sheetView workbookViewId="0"'
+    '<worksheet xmlns="$spreadsheetNamespace">'
+    '${fitToPage ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}'
+    '<sheetViews><sheetView workbookViewId="0"'
     '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}>'
     '${freezeXml(sheet.freezeRows, sheet.freezeColumns)}'
     '</sheetView></sheetViews>',
@@ -57,6 +62,7 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
     }
     out.write('</mergeCells>');
   }
+  if (printSetup != null) out.write(pageXml(printSetup));
   out.write('</worksheet>');
   return out.toString();
 }
