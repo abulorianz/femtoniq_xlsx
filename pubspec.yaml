@@ -1,0 +1,23 @@
+name: femtoniq_xlsx_writer
+description: >-
+  Create Excel (.xlsx) files in pure Dart and Flutter. Lightweight, with exact
+  decimal numbers and support for any language.
+version: 0.1.0
+repository: https://github.com/abulorianz/femtoniq_xlsx_writer
+issue_tracker: https://github.com/abulorianz/femtoniq_xlsx_writer/issues
+topics:
+  - excel
+  - xlsx
+  - spreadsheet
+  - export
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  # The zip container of the file.
+  archive: ^4.0.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
