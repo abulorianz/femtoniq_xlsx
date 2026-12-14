@@ -3,6 +3,9 @@
 Create Excel (.xlsx) files in pure Dart and Flutter. Lightweight, with exact
 decimal numbers and support for any language.
 
+Created by [abu_lorianz](https://github.com/abulorianz) at
+[FEMTONIQ](https://femtoniq.com).
+
 It is a write-only Office Open XML (ECMA-376) writer. There is no native code,
 and the only runtime dependency is `archive`.
 
