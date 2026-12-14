@@ -34,16 +34,17 @@ List<CellArea> mergedAreas(List<XlsxRange> ranges, List<List<XlsxCell?>> rows) {
 
 void _checkCovered(CellArea area, List<List<XlsxCell?>> rows) {
   for (var r = area.firstRow; r <= area.lastRow && r < rows.length; r++) {
-    final row = rows[r];
-    for (
-      var c = area.firstColumn;
-      c <= area.lastColumn && c < row.length;
-      c++
-    ) {
-      final first = r == area.firstRow && c == area.firstColumn;
-      if (!first && row[c] != null) {
-        _refuse(area, 'has a value in a covered cell');
-      }
+    checkCoveredRow(area, r, rows[r]);
+  }
+}
+
+/// Throws [ArgumentError] when [row], at [index] inside [area], holds a value
+/// in a cell the merge hides.
+void checkCoveredRow(CellArea area, int index, List<XlsxCell?> row) {
+  for (var c = area.firstColumn; c <= area.lastColumn && c < row.length; c++) {
+    final first = index == area.firstRow && c == area.firstColumn;
+    if (!first && row[c] != null) {
+      _refuse(area, 'has a value in a covered cell');
     }
   }
 }

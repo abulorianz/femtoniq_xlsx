@@ -19,19 +19,44 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
   if (sheet.rows.length > maxRows) {
     throw ArgumentError.value(sheet.rows.length, 'rows', 'too many rows');
   }
-  final printSetup = sheet.printSetup;
-  final fitToPage = printSetup?.fitToWidth ?? false;
-  final out = StringBuffer(
-    '<worksheet xmlns="$spreadsheetNamespace">'
-    '${fitToPage ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}'
-    '<sheetViews><sheetView workbookViewId="0"'
-    '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}>'
-    '${freezeXml(sheet.freezeRows, sheet.freezeColumns)}'
-    '</sheetView></sheetViews>',
-  );
   final areas = mergedAreas(sheet.merges, sheet.rows);
-  out.write(columnsXml(sheet, areas, (row) => _rowStyle(sheet, row)));
-  _writeRows(out, sheet, _coveredStyles(sheet, areas, styles), styles);
+  final columns = columnsXml(sheet, areas, (row) => _rowStyle(sheet, row));
+  final out = StringBuffer(worksheetHead(sheet, columns));
+  final covered = <int, Map<int, int>>{};
+  for (final area in areas) {
+    if (area.firstRow >= sheet.rows.length) continue;
+    final row = sheet.rows[area.firstRow];
+    final style = _rowStyle(sheet, area.firstRow);
+    coverMerge(covered, area, row, style, styles);
+  }
+  final count = covered.keys.fold(
+    sheet.rows.length,
+    (count, row) => row >= count ? row + 1 : count,
+  );
+  for (var r = 0; r < count; r++) {
+    final row = r < sheet.rows.length ? sheet.rows[r] : const <XlsxCell?>[];
+    out.write(rowXml(r, row, _rowStyle(sheet, r), covered[r], styles));
+  }
+  out.write(worksheetTail(sheet, areas));
+  return out.toString();
+}
+
+/// What comes before the rows, up to the opening of `sheetData`.
+/// [columns] is the `cols` element, or empty.
+String worksheetHead(XlsxSheet sheet, String columns) {
+  final fitToPage = sheet.printSetup?.fitToWidth ?? false;
+  return '<worksheet xmlns="$spreadsheetNamespace">'
+      '${fitToPage ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}'
+      '<sheetViews><sheetView workbookViewId="0"'
+      '${sheet.rightToLeft ? ' rightToLeft="1"' : ''}>'
+      '${freezeXml(sheet.freezeRows, sheet.freezeColumns)}'
+      '</sheetView></sheetViews>'
+      '$columns<sheetData>';
+}
+
+/// What comes after the rows.
+String worksheetTail(XlsxSheet sheet, List<CellArea> areas) {
+  final out = StringBuffer('</sheetData>');
   final filter = sheet.filter;
   if (filter != null) {
     out.write('<autoFilter ref="${referenceOf(areaOf(filter))}"/>');
@@ -43,76 +68,67 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
     }
     out.write('</mergeCells>');
   }
+  final printSetup = sheet.printSetup;
   if (printSetup != null) out.write(pageXml(printSetup));
   out.write('</worksheet>');
   return out.toString();
 }
 
-/// Style indexes by row and column for the cells hidden under a styled merge,
-/// so its borders and fill reach the whole of it.
-Map<int, Map<int, int>> _coveredStyles(
-  XlsxSheet sheet,
-  List<CellArea> areas,
+/// Records in [covered] the style index of the cells [area] hides, so its
+/// borders and fill reach the whole of it. [row] is the first row of [area].
+void coverMerge(
+  Map<int, Map<int, int>> covered,
+  CellArea area,
+  List<XlsxCell?> row,
+  XlsxStyle rowStyle,
   XlsxStyleSheet styles,
 ) {
-  final covered = <int, Map<int, int>>{};
-  for (final area in areas) {
-    if (area.firstRow >= sheet.rows.length) continue;
-    final row = sheet.rows[area.firstRow];
-    if (area.firstColumn >= row.length) continue;
-    final first = row[area.firstColumn];
-    if (first == null) continue;
-    final style = first.style ?? _rowStyle(sheet, area.firstRow);
-    final index = styles.indexOf(
-      style,
-      formatCode: style.format?.code ?? 'General',
-    );
-    if (index == 0) continue;
-    for (var r = area.firstRow; r <= area.lastRow; r++) {
-      final columns = covered.putIfAbsent(r, () => <int, int>{});
-      for (var c = area.firstColumn; c <= area.lastColumn; c++) {
-        columns[c] = index;
-      }
+  if (area.firstColumn >= row.length) return;
+  final first = row[area.firstColumn];
+  if (first == null) return;
+  final style = first.style ?? rowStyle;
+  final index = styles.indexOf(
+    style,
+    formatCode: style.format?.code ?? 'General',
+  );
+  if (index == 0) return;
+  for (var r = area.firstRow; r <= area.lastRow; r++) {
+    final columns = covered.putIfAbsent(r, () => <int, int>{});
+    for (var c = area.firstColumn; c <= area.lastColumn; c++) {
+      columns[c] = index;
     }
   }
-  return covered;
 }
 
-void _writeRows(
-  StringBuffer out,
-  XlsxSheet sheet,
-  Map<int, Map<int, int>> covered,
+/// The XML of the row at [index]. [merged] holds the style indexes of the
+/// cells in it that a merge hides.
+String rowXml(
+  int index,
+  List<XlsxCell?> row,
+  XlsxStyle rowStyle,
+  Map<int, int>? merged,
   XlsxStyleSheet styles,
 ) {
-  final count = covered.keys.fold(
-    sheet.rows.length,
-    (count, row) => row >= count ? row + 1 : count,
-  );
-  out.write('<sheetData>');
-  for (var r = 0; r < count; r++) {
-    final row = r < sheet.rows.length ? sheet.rows[r] : const <XlsxCell?>[];
-    if (row.length > maxColumns) {
-      throw ArgumentError.value(row.length, 'row', 'too many columns');
-    }
-    final merged = covered[r] ?? const <int, int>{};
-    final width = merged.keys.fold(
-      row.length,
-      (width, column) => column >= width ? column + 1 : width,
-    );
-    final rowStyle = _rowStyle(sheet, r);
-    out.write('<row r="${r + 1}">');
-    for (var c = 0; c < width; c++) {
-      final cell = c < row.length ? row[c] : null;
-      final reference = '${columnName(c)}${r + 1}';
-      if (cell != null) {
-        out.write(_cell(cell, reference, rowStyle, styles));
-      } else if (merged[c] != null) {
-        out.write('<c r="$reference" s="${merged[c]}"/>');
-      }
-    }
-    out.write('</row>');
+  if (row.length > maxColumns) {
+    throw ArgumentError.value(row.length, 'row', 'too many columns');
   }
-  out.write('</sheetData>');
+  final hidden = merged ?? const <int, int>{};
+  final width = hidden.keys.fold(
+    row.length,
+    (width, column) => column >= width ? column + 1 : width,
+  );
+  final out = StringBuffer('<row r="${index + 1}">');
+  for (var c = 0; c < width; c++) {
+    final cell = c < row.length ? row[c] : null;
+    final reference = '${columnName(c)}${index + 1}';
+    if (cell != null) {
+      out.write(_cell(cell, reference, rowStyle, styles));
+    } else if (hidden[c] != null) {
+      out.write('<c r="$reference" s="${hidden[c]}"/>');
+    }
+  }
+  out.write('</row>');
+  return out.toString();
 }
 
 XlsxStyle _rowStyle(XlsxSheet sheet, int row) {
