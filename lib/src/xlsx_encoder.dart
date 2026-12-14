@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'xlsx_limits.dart';
 import 'xlsx_sheet.dart';
 import 'xlsx_style_sheet.dart';
+import 'xlsx_workbook.dart';
 import 'xlsx_worksheet.dart';
 import 'xlsx_xml.dart';
 
@@ -53,12 +54,7 @@ Uint8List encodeXlsx(List<XlsxSheet> sheets) {
         'Target="xl/workbook.xml"/>'
         '</Relationships>',
   );
-  add(
-    'xl/workbook.xml',
-    '<workbook xmlns="$spreadsheetNamespace" xmlns:r="$_relations"><sheets>'
-        '${_each(sheets, (i) => '<sheet name="${escapeXml(sheets[i - 1].name)}" sheetId="$i" r:id="rId$i"/>')}'
-        '</sheets></workbook>',
-  );
+  add('xl/workbook.xml', workbookXml(sheets, relations: _relations));
   add(
     'xl/_rels/workbook.xml.rels',
     '<Relationships xmlns="$_package/relationships">'

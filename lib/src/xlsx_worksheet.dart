@@ -45,6 +45,10 @@ String worksheetXml(XlsxSheet sheet, XlsxStyleSheet styles) {
   }
   final areas = mergedAreas(sheet.merges, sheet.rows);
   _writeRows(out, sheet, _coveredStyles(sheet, areas, styles), styles);
+  final filter = sheet.filter;
+  if (filter != null) {
+    out.write('<autoFilter ref="${referenceOf(areaOf(filter))}"/>');
+  }
   if (areas.isNotEmpty) {
     out.write('<mergeCells count="${areas.length}">');
     for (final area in areas) {
