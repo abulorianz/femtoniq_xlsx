@@ -69,3 +69,14 @@ final class XlsxDateTime extends XlsxCell {
 
   final DateTime value;
 }
+
+/// A formula such as `SUM(A1:A9)`, without the leading `=`, in English
+/// function names with `,` between arguments.
+///
+/// The workbook holds no result: the application that opens it calculates.
+/// Never build a formula from text you do not trust.
+final class XlsxFormula extends XlsxCell {
+  const XlsxFormula(this.formula, {super.style});
+
+  final String formula;
+}
