@@ -1,3 +1,4 @@
+import 'xlsx_cell.dart';
 import 'xlsx_range.dart';
 import 'xlsx_reference.dart';
 import 'xlsx_sheet.dart';
@@ -6,6 +7,9 @@ import 'xlsx_xml.dart';
 /// The XML of `workbook.xml`: the sheets and the names Excel reads to know
 /// what is filtered and what is repeated on print.
 String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
+  final calculates = sheets.any(
+    (sheet) => sheet.rows.any((row) => row.any((cell) => cell is XlsxFormula)),
+  );
   final list = StringBuffer();
   final names = StringBuffer();
   for (var i = 0; i < sheets.length; i++) {
@@ -25,6 +29,7 @@ String workbookXml(List<XlsxSheet> sheets, {required String relations}) {
   return '<workbook xmlns="$spreadsheetNamespace" xmlns:r="$relations">'
       '<sheets>$list</sheets>'
       '${names.isEmpty ? '' : '<definedNames>$names</definedNames>'}'
+      '${calculates ? '<calcPr fullCalcOnLoad="1"/>' : ''}'
       '</workbook>';
 }
 
