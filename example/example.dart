@@ -68,6 +68,9 @@ void main() {
           XlsxChart.column(
             cell: 'F4',
             title: 'Sales',
+            dataLabels: true,
+            legend: false,
+            valueTitle: 'IQD',
             categories: XlsxRange('A3:A4'),
             series: <XlsxSeries>[XlsxSeries('Amount', XlsxRange('B3:B4'))],
           ),

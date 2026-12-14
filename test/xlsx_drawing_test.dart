@@ -4,6 +4,8 @@ import 'package:archive/archive.dart';
 import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
 import 'package:test/test.dart';
 
+import 'helpers.dart';
+
 final Uint8List _png = Uint8List.fromList(const [
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, //
 ]);
@@ -70,6 +72,49 @@ void main() {
     expect(files['xl/charts/chart3.xml'], contains('<c:lineChart>'));
     expect(files['xl/charts/chart4.xml'], contains('<c:pieChart>'));
     expect(files['[Content_Types].xml'], contains('/xl/charts/chart4.xml'));
+  });
+
+  test('writes labels, axis titles, stacking and series colors', () {
+    const colored = [
+      XlsxSeries('s', XlsxRange('B2:B4'), color: XlsxColor(0x2E75B6)),
+    ];
+    final parts = partsOf(const [
+      XlsxSheet(
+        name: 'A',
+        rows: [],
+        charts: [
+          XlsxChart.column(
+            cell: 'D1',
+            categories: _labels,
+            series: colored,
+            stacked: true,
+            dataLabels: true,
+            legend: false,
+            categoryTitle: 'Who',
+            valueTitle: 'IQD',
+          ),
+          XlsxChart.doughnut(
+            cell: 'M1',
+            categories: _labels,
+            series: _series,
+            dataLabels: true,
+          ),
+          XlsxChart.area(cell: 'D20', categories: _labels, series: _series),
+        ],
+      ),
+    ]);
+    final column = parts['xl/charts/chart1.xml']!;
+    expect(column, contains('<c:grouping val="stacked"/>'));
+    expect(column, contains('<c:overlap val="100"/>'));
+    expect(column, contains('<c:dLblPos val="ctr"/>'));
+    expect(column, contains('<a:t>Who</a:t>'));
+    expect(column, contains('<a:t>IQD</a:t>'));
+    expect(column, contains('2E75B6'));
+    expect(column, isNot(contains('<c:legend>')));
+    final doughnut = parts['xl/charts/chart2.xml']!;
+    expect(doughnut, contains('<c:holeSize val="55"/>'));
+    expect(doughnut, contains('<c:showPercent val="1"/>'));
+    expect(parts['xl/charts/chart3.xml'], contains('<c:areaChart>'));
   });
 
   test('refuses what cannot be drawn', () {

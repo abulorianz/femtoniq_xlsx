@@ -1,7 +1,8 @@
 ## 0.7.0
 
 - Pictures: PNG and JPEG.
-- Charts: column, bar, line and pie.
+- Charts: column, bar, line, area, pie and doughnut, with data labels, axis
+  titles, series colors and stacking.
 
 ## 0.6.0
 
