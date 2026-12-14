@@ -15,6 +15,7 @@ final class XlsxSheet {
     this.merges = const <XlsxRange>[],
     this.freezeRows = 0,
     this.freezeColumns = 0,
+    this.filter,
   });
 
   /// 1 to 31 characters, none of `[]:*?/\`, unique in the workbook. It cannot
@@ -47,4 +48,7 @@ final class XlsxSheet {
 
   /// The number of first columns that stay in place while scrolling.
   final int freezeColumns;
+
+  /// The range with filter buttons on its first row, header included.
+  final XlsxRange? filter;
 }
