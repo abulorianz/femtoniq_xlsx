@@ -3,6 +3,9 @@
 Create Excel (.xlsx) files in pure Dart and Flutter. Lightweight, with exact
 decimal numbers and support for any language.
 
+Created by [abu_lorianz](https://github.com/abulorianz) at
+[FEMTONIQ](https://femtoniq.com).
+
 It is a write-only Office Open XML (ECMA-376) writer. There is no native code,
 and the only runtime dependency is `archive`.
 
@@ -50,6 +53,7 @@ example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
 - Print setup: paper, orientation, margins, fit to width and repeated rows.
 - Data validation and conditional formatting.
 - Links, comments and sheet protection.
+- Pictures and charts.
 - Row by row writing for large files.
 - The same input gives the same bytes.
 
@@ -165,6 +169,41 @@ changes made by mistake.
 
 `addSheet` of `XlsxStreamWriter` takes the same parameters.
 
+## Pictures and charts
+
+```dart
+XlsxSheet(
+  name: 'Report',
+  rows: rows,
+  images: [
+    XlsxImage(cell: 'F1', bytes: logoBytes, width: 120, height: 60),
+  ],
+  charts: const [
+    XlsxChart.column(
+      cell: 'F6',
+      title: 'Sales',
+      categories: XlsxRange('A3:A4'),
+      series: [XlsxSeries('Amount', XlsxRange('B3:B4'))],
+    ),
+  ],
+);
+```
+
+- A picture is PNG or JPEG, placed on a cell and sized in pixels.
+- A chart is `column`, `bar`, `line`, `area`, `pie` or `doughnut`, sized in
+  pixels (480 by 280 by default). A pie or a doughnut takes one series.
+- `dataLabels` writes the values, or percentages on a pie or a doughnut.
+  `legend: false` hides the legend.
+- Charts with axes take `categoryTitle` and `valueTitle`. `column`, `bar` and
+  `area` can be `stacked`.
+- `XlsxSeries('Amount', range, color: XlsxColor(0x2E75B6))` sets a color.
+- `categories` and `values` are one row or one column of the same sheet, of the
+  same length. The file holds no copy of the values, so a viewer that does not
+  read the cells may show the chart empty.
+
+`addSheet` of `XlsxStreamWriter` takes `images` and `charts` too, and keeps the
+pictures in memory until `close`.
+
 ## Large files
 
 `XlsxStreamWriter` writes row by row, so the rows are not held in memory:
@@ -200,7 +239,7 @@ the sink you give decides where the bytes go.
 
 ## Not supported
 
-Reading files, calculating formulas, time-only values, durations and images.
+Reading files, calculating formulas, time-only values and durations.
 
 `encodeXlsx` builds the workbook in memory. For large data, use
 `XlsxStreamWriter`, or call `encodeXlsx` off the main isolate.

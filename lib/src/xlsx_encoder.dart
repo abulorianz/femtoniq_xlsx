@@ -38,6 +38,9 @@ Uint8List encodeXlsx(List<XlsxSheet> sheets) {
   for (var i = 0; i < worksheets.length; i++) {
     add('xl/worksheets/sheet${i + 1}.xml', worksheets[i]);
     extras[i].parts.forEach(addWhole);
+    extras[i].media.forEach(
+      (path, bytes) => archive.addFile(ArchiveFile.bytes(path, bytes)),
+    );
   }
   // A fixed entry time, so nothing but the content decides the bytes.
   return ZipEncoder().encodeBytes(archive, modified: DateTime.utc(2000));
