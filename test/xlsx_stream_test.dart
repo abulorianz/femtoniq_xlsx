@@ -118,6 +118,40 @@ void main() {
     expect(_read(sink), expected);
   });
 
+  test('writes the same pictures and charts as encodeXlsx', () async {
+    final images = [
+      XlsxImage(
+        cell: 'A1',
+        bytes: Uint8List.fromList(const [0xFF, 0xD8, 0xFF]),
+        width: 5,
+        height: 5,
+      ),
+    ];
+    const charts = [
+      XlsxChart.line(
+        cell: 'C1',
+        categories: XlsxRange('A1:A2'),
+        series: [XlsxSeries('s', XlsxRange('B1:B2'))],
+      ),
+    ];
+    Map<String, List<int>> files(List<int> bytes) => {
+      for (final file in ZipDecoder().decodeBytes(bytes, verify: true))
+        file.name: file.content as List<int>,
+    };
+    final expected = files(
+      encodeXlsx([
+        XlsxSheet(name: 'One', rows: const [], images: images, charts: charts),
+      ]),
+    );
+
+    final sink = _Bytes();
+    final writer = XlsxStreamWriter(sink)
+      ..addSheet('One', images: images, charts: charts);
+    await writer.close();
+
+    expect(files(sink.data.toBytes()), expected);
+  });
+
   test('passes bytes on before the sheet is finished', () async {
     final sink = _Bytes();
     final writer = XlsxStreamWriter(sink);
