@@ -8,16 +8,9 @@ import 'package:test/test.dart';
 (String, String) _encode(
   List<XlsxCell?> row, {
   Map<int, XlsxStyle> rowStyles = const <int, XlsxStyle>{},
-  Set<int> boldRows = const <int>{},
 }) {
   final bytes = encodeXlsx(<XlsxSheet>[
-    XlsxSheet(
-      name: 'a',
-      rows: <List<XlsxCell?>>[row],
-      rowStyles: rowStyles,
-      // ignore: deprecated_member_use_from_same_package
-      boldRows: boldRows,
-    ),
+    XlsxSheet(name: 'a', rows: <List<XlsxCell?>>[row], rowStyles: rowStyles),
   ]);
   final parts = <String, String>{
     for (final file in ZipDecoder().decodeBytes(bytes))
@@ -112,22 +105,6 @@ void main() {
     expect(_xf(sheet, styles, 'A1'), contains('fontId="0" fillId="2"'));
     expect(_xf(sheet, styles, 'B1'), contains('fontId="1" fillId="0"'));
     expect(sheet, isNot(contains('r="C1"')));
-  });
-
-  test('boldRows still works, and a row style wins over it', () {
-    final (bold, boldStyles) = _encode(
-      const <XlsxCell?>[XlsxText('x')],
-      boldRows: const <int>{0},
-    );
-    expect(boldStyles, contains('<font><b/>'));
-    expect(_xf(bold, boldStyles, 'A1'), contains('fontId="1"'));
-
-    final (_, styled) = _encode(
-      const <XlsxCell?>[XlsxText('x')],
-      boldRows: const <int>{0},
-      rowStyles: const <int, XlsxStyle>{0: XlsxStyle()},
-    );
-    expect(styled, isNot(contains('<b/>')));
   });
 
   test('number formats use built-in ids or are declared once', () {

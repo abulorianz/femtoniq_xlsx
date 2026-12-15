@@ -3,7 +3,9 @@
 ///
 /// Write-only: sheets, text, exact decimal numbers, dates, styles,
 /// number formats, formulas, merged cells, frozen panes, filters, print setup,
-/// column widths and right-to-left. Large files can be written row by row.
+/// column widths, right-to-left, data validation, conditional formatting,
+/// links, comments, sheet protection, pictures and charts. Large files can be
+/// written row by row.
 library;
 
 export 'src/stream/xlsx_stream_writer.dart'
