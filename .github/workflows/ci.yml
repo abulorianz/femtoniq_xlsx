@@ -38,6 +38,9 @@ jobs:
           dart pub downgrade archive
           dart analyze --fatal-infos
           dart test
+      - name: Test on Node with the lowest allowed archive
+        if: matrix.sdk == 'stable'
+        run: dart test -p node
       - name: Publish dry run
         if: matrix.sdk == 'stable'
         run: dart pub publish --dry-run

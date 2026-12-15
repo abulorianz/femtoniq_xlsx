@@ -74,8 +74,6 @@ style applies only to cells that are not `null`. Without a format, a number
 keeps its own decimals. A format changes what is shown, not the stored value,
 except `XlsxFormat.text`, which stores the number as text.
 
-`boldRows` is deprecated and will be removed in 1.0.0. Use `rowStyles`.
-
 ## Dates
 
 ```dart
