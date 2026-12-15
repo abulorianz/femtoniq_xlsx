@@ -143,14 +143,8 @@ String rowXml(
   return out.toString();
 }
 
-XlsxStyle _rowStyle(XlsxSheet sheet, int row) {
-  final style = sheet.rowStyles[row];
-  if (style != null) return style;
-  // ignore: deprecated_member_use_from_same_package
-  return sheet.boldRows.contains(row)
-      ? const XlsxStyle(font: XlsxFont(bold: true))
-      : const XlsxStyle();
-}
+XlsxStyle _rowStyle(XlsxSheet sheet, int row) =>
+    sheet.rowStyles[row] ?? const XlsxStyle();
 
 String _cell(
   XlsxCell cell,
