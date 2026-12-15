@@ -1,3 +1,10 @@
+## 1.0.0
+
+The API is stable from this version.
+
+- Breaking: `XlsxSheet.boldRows` is removed. Use `rowStyles`.
+- `archive` 4.5.1 or later is needed. Older versions fail on Node with Dart 3.8.
+
 ## 0.7.0
 
 - Pictures: PNG and JPEG.
