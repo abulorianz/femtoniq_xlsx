@@ -3,6 +3,10 @@
 Create Excel (.xlsx) files in pure Dart and Flutter. Lightweight, with exact
 decimal numbers and support for any language.
 
+![A workbook made with this package, open in Excel](https://raw.githubusercontent.com/abulorianz/femtoniq_xlsx_writer/main/screenshots/dashboard.png)
+
+The picture is the output of [`tool/showcase.dart`](https://github.com/abulorianz/femtoniq_xlsx_writer/blob/main/tool/showcase.dart).
+
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).
 

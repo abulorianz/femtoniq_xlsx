@@ -1,3 +1,8 @@
+## 1.0.1
+
+- A screenshot in the README and on pub.dev, and the script that makes its
+  workbook. No code changes.
+
 ## 1.0.0
 
 The API is stable from this version.
