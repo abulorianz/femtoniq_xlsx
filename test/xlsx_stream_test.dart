@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
-import 'package:femtoniq_xlsx_writer/src/stream/xlsx_deflate_buffered.dart'
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
+import 'package:femtoniq_xlsx/src/stream/xlsx_deflate_buffered.dart'
     as buffered;
 import 'package:test/test.dart';
 
