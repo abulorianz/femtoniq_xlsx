@@ -1,22 +1,25 @@
-# femtoniq_xlsx_writer
+# femtoniq_xlsx
 
-Create Excel (.xlsx) files in pure Dart and Flutter. Lightweight, with exact
-decimal numbers and support for any language.
+Read and write Excel (.xlsx) files in pure Dart and Flutter. Exact decimal
+numbers, any language, and safe limits for files you did not make.
 
-![A workbook made with this package, open in Excel](https://raw.githubusercontent.com/abulorianz/femtoniq_xlsx_writer/main/screenshots/dashboard.png)
+This package was `femtoniq_xlsx_writer` up to 1.0.1. The writing API is the
+same; change the dependency and the import to `femtoniq_xlsx`.
 
-The picture is the output of [`tool/showcase.dart`](https://github.com/abulorianz/femtoniq_xlsx_writer/blob/main/tool/showcase.dart).
+![A workbook made with this package, open in Excel](https://raw.githubusercontent.com/abulorianz/femtoniq_xlsx/main/screenshots/dashboard.png)
+
+The picture is the output of [`tool/showcase.dart`](https://github.com/abulorianz/femtoniq_xlsx/blob/main/tool/showcase.dart).
 
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).
 
-It is a write-only Office Open XML (ECMA-376) writer. There is no native code,
-and the only runtime dependency is `archive`.
+It reads and writes Office Open XML (ECMA-376) workbooks. There is no native
+code, and the only runtime dependency is `archive`.
 
 ## Use
 
 ```dart
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 
 const header = XlsxStyle(
   font: XlsxFont(bold: true, color: XlsxColor(0xFFFFFF)),
@@ -38,6 +41,78 @@ final bytes = encodeXlsx(<XlsxSheet>[
 
 `bytes` is the whole file. Saving or sharing it is the caller's job, for
 example `File('report.xlsx').writeAsBytesSync(bytes)` outside the web.
+
+## Read
+
+```dart
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
+
+final result = decodeXlsxSheet(
+  bytes, // or name: 'Subscribers', or index: 1
+  limits: const XlsxReadLimits(
+    maxFileBytes: 32 * 1024 * 1024,
+    maxUnpackedBytes: 256 * 1024 * 1024,
+  ),
+);
+switch (result) {
+  case XlsxReadSuccess(:final value):
+    for (final row in value.rows) {
+      // Each cell is null when empty, or one of the XlsxValue types.
+    }
+  case XlsxReadFailure(:final error):
+    // A fixed code, such as XlsxReadError.damaged. Show your own message.
+}
+```
+
+`listXlsxSheets(bytes)` gives the name of each sheet, in the order of its
+tabs, and whether it is hidden or holds no cells, such as a chart sheet.
+
+A cell reads as one of:
+
+- `XlsxTextValue`, from shared, inline or formula text, rich text joined.
+- `XlsxNumberValue`, as plain decimal text such as `0.0015`, never a
+  `double`. Excel keeps numbers as doubles and shows 15 significant digits;
+  the value is rounded the same way, so `0.30000000000000004` reads as `0.3`.
+  `raw` holds the text as stored.
+- `XlsxDateValue` and `XlsxDateTimeValue`, for a number with a date or time
+  format, in both the 1900 and the 1904 date systems. The `DateTime` is UTC
+  only so its fields are the clock time of the file; do not convert it.
+  Durations such as `[h]:mm`, and numbers outside Excel's dates, stay numbers.
+- `XlsxBoolValue` and `XlsxErrorValue` (`#DIV/0!`, `#N/A`…).
+
+A formula gives the result saved with the file. A file that no spreadsheet
+program has opened may hold none, and the cell reads as empty. Rows start at
+row 1 and run to the last filled row; each row runs to its last filled cell.
+Which row holds the titles is the caller's choice.
+
+### Limits and failures
+
+A damaged or hostile file never throws. It gives an `XlsxReadFailure` with
+one of these codes: `notXlsx`, `legacyOrEncrypted` (an old `.xls`, or a file
+with a password), `damaged`, `unsupported` (ZIP64, a compression other than
+deflate, XML that is not UTF-8, a chart sheet), `tooLarge`, `tooManyRows`,
+`tooManyColumns` and `sheetNotFound`. Only a wrong argument throws an
+`ArgumentError`.
+
+By default the limits are Excel's own, 1,048,576 rows and 16,384 columns,
+and every part may unpack to at most 200 times its packed size, which stops a
+zip bomb before it fills the memory. Set `maxFileBytes`, `maxUnpackedBytes`,
+`maxRows` and `maxColumns` lower for files you did not make.
+
+Only the parts of the sheet that is read are unpacked: the workbook, its
+styles, its shared text and that sheet. Checksums and sizes are checked. The
+XML reader refuses a document type declaration, so no entity can expand.
+
+### Off the main isolate
+
+Both functions are synchronous and keep no state, so a large file can be read
+without freezing the screen:
+
+```dart
+final result = await Isolate.run(() => decodeXlsxSheet(bytes));
+```
+
+On the web there are no isolates; the call runs where it is made.
 
 ## Features
 
@@ -241,7 +316,8 @@ the sink you give decides where the bytes go.
 
 ## Not supported
 
-Reading files, calculating formulas, time-only values and durations.
+Calculating formulas, writing time-only values and durations, and reading
+styles, merges, comments, pictures or charts. Reading gives values only.
 
 `encodeXlsx` builds the workbook in memory. For large data, use
 `XlsxStreamWriter`, or call `encodeXlsx` off the main isolate.

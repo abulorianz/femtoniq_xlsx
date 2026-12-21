@@ -1,7 +1,11 @@
-/// Builds an Excel workbook (Office Open XML,
-/// ECMA-376) on every platform, with no native code.
+/// Reads and writes Excel workbooks (Office Open XML, ECMA-376) on every
+/// platform, with no native code.
 ///
-/// Write-only: sheets, text, exact decimal numbers, dates, styles,
+/// Reading: the list of sheets, and the cells of a sheet as text, exact
+/// decimal numbers, dates, booleans and errors, within limits that guard
+/// against damaged and hostile files. See [decodeXlsxSheet].
+///
+/// Writing: sheets, text, exact decimal numbers, dates, styles,
 /// number formats, formulas, merged cells, frozen panes, filters, print setup,
 /// column widths, right-to-left, data validation, conditional formatting,
 /// links, comments, sheet protection, pictures and charts. Large files can be
@@ -10,6 +14,11 @@ library;
 
 export 'src/stream/xlsx_stream_writer.dart'
     show XlsxStreamSheet, XlsxStreamWriter;
+export 'src/read/xlsx_decoder.dart' show decodeXlsxSheet, listXlsxSheets;
+export 'src/read/xlsx_read_limits.dart';
+export 'src/read/xlsx_read_result.dart'
+    show XlsxReadError, XlsxReadFailure, XlsxReadResult, XlsxReadSuccess;
+export 'src/read/xlsx_value.dart';
 export 'src/xlsx_cell.dart';
 export 'src/xlsx_chart.dart';
 export 'src/xlsx_comment.dart';

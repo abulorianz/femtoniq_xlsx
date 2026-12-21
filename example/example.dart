@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 
 const XlsxStyle title = XlsxStyle(
   font: XlsxFont(bold: true, size: 14),
@@ -28,7 +28,8 @@ final String logo =
     'RU5ErkJggg==';
 
 void main() {
-  File('example.xlsx').writeAsBytesSync(
+  final file = File('example.xlsx');
+  file.writeAsBytesSync(
     encodeXlsx(<XlsxSheet>[
       XlsxSheet(
         name: 'Report',
@@ -104,4 +105,28 @@ void main() {
       ),
     ]),
   );
+
+  // Read it back, within limits fit for a file someone sent.
+  final result = decodeXlsxSheet(
+    file.readAsBytesSync(),
+    limits: const XlsxReadLimits(maxFileBytes: 32 * 1024 * 1024),
+  );
+  switch (result) {
+    case XlsxReadSuccess(:final value):
+      for (final row in value.rows) {
+        print(row.map(_show).join(' | '));
+      }
+    case XlsxReadFailure(:final error):
+      print('Could not read the file: ${error.name}');
+  }
 }
+
+String _show(XlsxValue? value) => switch (value) {
+  null => '',
+  XlsxTextValue(:final value) => value,
+  XlsxNumberValue(:final value) => value,
+  XlsxDateValue(:final value) => value.toIso8601String().substring(0, 10),
+  XlsxDateTimeValue(:final value) => value.toIso8601String(),
+  XlsxBoolValue(:final value) => '$value',
+  XlsxErrorValue(:final code) => code,
+};
