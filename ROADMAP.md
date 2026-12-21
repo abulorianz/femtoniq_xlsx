@@ -3,15 +3,16 @@
 > `[x]` done with evidence, `[ ]` open. A release is published once all its
 > items are done.
 
-## 1.1.0 — reading, and the new name
+## 1.1.0 — reading, and the new name (published 2026-12-21)
 
-- [ ] Renamed from `femtoniq_xlsx_writer` (owner's decision, 2026-12-21).
+- [x] Renamed from `femtoniq_xlsx_writer` (owner's decision, 2026-12-21).
   - [x] Package name, library file, imports, README and CHANGELOG.
-  - [ ] The owner renames the GitHub repository to `femtoniq_xlsx`.
-  - [ ] The owner publishes `femtoniq_xlsx` 1.1.0 and transfers it to the
-        `femtoniq.com` publisher.
-  - [ ] The owner marks `femtoniq_xlsx_writer` discontinued, replaced by
-        `femtoniq_xlsx`.
+  - [x] The owner renamed the GitHub repository to `femtoniq_xlsx`.
+  - [x] The owner published `femtoniq_xlsx` 1.1.0 (merge
+        `0931cf684676d6a5381666cefde3877d0cd66aee`) under the `femtoniq.com`
+        publisher.
+  - [x] `femtoniq_xlsx_writer` is discontinued, replaced by
+        `femtoniq_xlsx` (checked on the pub.dev API, 2026-12-21).
   - [ ] The screenshot is taken again from `tool/showcase.dart`, whose
         caption now names `femtoniq_xlsx`.
 - [x] Reading: `listXlsxSheets` and `decodeXlsxSheet`, with text, exact
@@ -26,7 +27,8 @@
 - [x] From `excel` (MIT), approved ideas only: sheets found through the
       workbook relationships, and dates told by their number format
       (decision 6). Not taken: whole-document parsing, unlimited unpacking.
-- [ ] Opened in Excel, LibreOffice and Google Sheets files made by the owner.
+- [ ] Read files made by Excel, LibreOffice and Google Sheets themselves.
+      `NOT VERIFIED`; a fix goes out as 1.1.1.
 
 ## Later, when a user needs it
 
