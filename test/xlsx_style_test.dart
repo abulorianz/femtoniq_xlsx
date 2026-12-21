@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 import 'package:test/test.dart';
 
 /// The first sheet and the style sheet of a one-sheet workbook.

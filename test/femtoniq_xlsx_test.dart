@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:test/test.dart';
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 
 Map<String, String> _parts(List<XlsxSheet> sheets) => <String, String>{
   for (final file in ZipDecoder().decodeBytes(encodeXlsx(sheets)))
