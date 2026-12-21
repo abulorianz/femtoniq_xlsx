@@ -1,0 +1,159 @@
+/// A value read from a cell. An empty cell is `null`, not a value.
+///
+/// A formula cell gives the result that was saved with the file, as the
+/// matching type. A file that was never opened in a spreadsheet program may
+/// hold no result; such a cell reads as empty.
+sealed class XlsxValue {
+  const XlsxValue();
+}
+
+final class XlsxTextValue extends XlsxValue {
+  const XlsxTextValue(this.value);
+
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxTextValue && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'XlsxTextValue($value)';
+}
+
+/// A number as plain decimal text, such as `-1250` or `0.75`, never in
+/// exponent form, so money does not pass through a `double` here.
+///
+/// Excel keeps numbers as doubles and shows 15 significant digits. [value]
+/// is rounded the same way, so `0.30000000000000004` reads as `0.3`.
+/// [raw] is the text as stored in the file.
+final class XlsxNumberValue extends XlsxValue {
+  const XlsxNumberValue(this.value, this.raw);
+
+  final String value;
+  final String raw;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxNumberValue && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'XlsxNumberValue($value)';
+}
+
+/// A calendar day: a number with a date format and no time in it.
+///
+/// [value] is in UTC at midnight; read its year, month and day.
+final class XlsxDateValue extends XlsxValue {
+  const XlsxDateValue(this.value);
+
+  final DateTime value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxDateValue && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'XlsxDateValue($value)';
+}
+
+/// A day and time of day, to the millisecond, as it reads on a clock.
+///
+/// A file holds no time zone. [value] is in UTC only so that its fields are
+/// exactly those of the file; do not convert it with `toLocal()`.
+final class XlsxDateTimeValue extends XlsxValue {
+  const XlsxDateTimeValue(this.value);
+
+  final DateTime value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxDateTimeValue && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'XlsxDateTimeValue($value)';
+}
+
+final class XlsxBoolValue extends XlsxValue {
+  const XlsxBoolValue(this.value);
+
+  final bool value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxBoolValue && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'XlsxBoolValue($value)';
+}
+
+/// An error that a formula gave, such as `#DIV/0!` or `#N/A`.
+final class XlsxErrorValue extends XlsxValue {
+  const XlsxErrorValue(this.code);
+
+  final String code;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxErrorValue && other.code == code;
+
+  @override
+  int get hashCode => code.hashCode;
+
+  @override
+  String toString() => 'XlsxErrorValue($code)';
+}
+
+/// A sheet as listed in a workbook, in the order of its tabs.
+final class XlsxSheetInfo {
+  const XlsxSheetInfo({
+    required this.name,
+    required this.isHidden,
+    required this.isWorksheet,
+  });
+
+  final String name;
+
+  /// Hidden or very hidden in the workbook.
+  final bool isHidden;
+
+  /// `false` for a chart sheet or another kind that holds no cells.
+  final bool isWorksheet;
+
+  @override
+  String toString() => 'XlsxSheetInfo($name)';
+}
+
+/// The cells of one worksheet.
+final class XlsxSheetData {
+  const XlsxSheetData({required this.name, required this.rows});
+
+  final String name;
+
+  /// Row by row from the first row of the sheet, `rows[0]` being row 1.
+  /// Each row runs from column A to its last filled cell; an empty cell is
+  /// `null`, and an empty row is an empty list. Rows after the last filled
+  /// row are left out.
+  final List<List<XlsxValue?>> rows;
+
+  /// The value at [row] and [column], counted from 0, or `null`.
+  XlsxValue? valueAt(int row, int column) {
+    if (row < 0 || row >= rows.length || column < 0) return null;
+    final cells = rows[row];
+    return column < cells.length ? cells[column] : null;
+  }
+}

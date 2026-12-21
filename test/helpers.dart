@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 
 /// Every part of the workbook holding [sheets], by path.
 Map<String, String> partsOf(List<XlsxSheet> sheets) => <String, String>{

@@ -1,3 +1,18 @@
+## 1.1.0
+
+The package is renamed from `femtoniq_xlsx_writer`, because it now reads too.
+Change the dependency and the import to `femtoniq_xlsx`; the writing API is
+unchanged.
+
+- Reading: `listXlsxSheets` and `decodeXlsxSheet` read the sheets of a
+  workbook as text, exact decimal numbers, dates, booleans and errors.
+- A read gives `XlsxReadSuccess` or `XlsxReadFailure` with a fixed
+  `XlsxReadError` code. A damaged or hostile file never throws.
+- `XlsxReadLimits`: Excel's own limits by default, a guard against zip
+  bombs, and optional limits on file and unpacked size, rows and columns.
+- Reads the 1900 and 1904 date systems, shared, inline and rich text, files
+  with or without cell references, and XML with namespace prefixes.
+
 ## 1.0.1
 
 - A screenshot in the README and on pub.dev, and the script that makes its

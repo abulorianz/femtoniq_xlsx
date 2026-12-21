@@ -3,7 +3,7 @@
 //   dart run tool/showcase.dart
 import 'dart:io';
 
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 
 const XlsxColor white = XlsxColor(0xFFFFFF);
 const XlsxColor navy = XlsxColor(0x1B1F5E);
@@ -167,7 +167,7 @@ void main() {
           <XlsxCell?>[XlsxText('Sales Dashboard', style: banner(navy, 22))],
           <XlsxCell?>[
             XlsxText(
-              'Created in pure Dart with femtoniq_xlsx_writer',
+              'Created in pure Dart with femtoniq_xlsx',
               style: banner(violet, 12),
             ),
           ],

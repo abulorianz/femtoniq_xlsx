@@ -1,5 +1,5 @@
-import 'package:femtoniq_xlsx_writer/femtoniq_xlsx_writer.dart';
-import 'package:femtoniq_xlsx_writer/src/xlsx_protection_xml.dart';
+import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
+import 'package:femtoniq_xlsx/src/xlsx_protection_xml.dart';
 import 'package:test/test.dart';
 
 import 'helpers.dart';
