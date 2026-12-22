@@ -86,12 +86,19 @@ final class XlsxXmlReader {
   /// is held, so the scanning below never meets the end of a piece.
   void _loadToken() {
     if (_more == null || !_have(0)) return;
-    var ahead = 0;
     if (_bytes[_at] != _lt) {
-      while (_have(ahead) && _bytes[_at + ahead] != _lt) {
-        ahead++;
+      // Text: up to the next <.
+      var ahead = 0;
+      while (true) {
+        final bytes = _bytes;
+        var i = _at + ahead;
+        while (i < bytes.length && bytes[i] != _lt) {
+          i++;
+        }
+        if (i < bytes.length) return;
+        ahead = i - _at;
+        if (!_have(ahead)) return;
       }
-      return;
     }
     _have(8);
     final String? stop;
@@ -105,7 +112,7 @@ final class XlsxXmlReader {
       stop = null;
     }
     if (stop != null) {
-      ahead = 2;
+      var ahead = 2;
       while (_have(ahead + stop.length - 1)) {
         if (_startsAt(_at + ahead, stop)) return;
         ahead++;
@@ -114,17 +121,23 @@ final class XlsxXmlReader {
     }
     // A tag: up to the first > outside quotes.
     var quote = 0;
-    ahead = 1;
-    while (_have(ahead)) {
-      final byte = _bytes[_at + ahead];
-      if (quote != 0) {
-        if (byte == quote) quote = 0;
-      } else if (byte == _quote || byte == _apostrophe) {
-        quote = byte;
-      } else if (byte == _gt) {
-        return;
+    var ahead = 1;
+    while (true) {
+      final bytes = _bytes;
+      var i = _at + ahead;
+      while (i < bytes.length) {
+        final byte = bytes[i];
+        if (quote != 0) {
+          if (byte == quote) quote = 0;
+        } else if (byte == _gt) {
+          return;
+        } else if (byte == _quote || byte == _apostrophe) {
+          quote = byte;
+        }
+        i++;
       }
-      ahead++;
+      ahead = i - _at;
+      if (!_have(ahead)) return;
     }
   }
 

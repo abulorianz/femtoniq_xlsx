@@ -3,6 +3,7 @@ import 'dart:typed_data' show Uint8List;
 import '../xlsx_comment.dart';
 import '../xlsx_range.dart';
 import '../xlsx_style.dart';
+import 'xlsx_cell_reference.dart';
 import 'xlsx_date_reading.dart';
 import 'xlsx_details_reading.dart';
 import 'xlsx_number_text.dart';
@@ -407,12 +408,11 @@ final class _Book {
             column++;
             if (row < 0) row = 0;
           } else {
-            final match = _cellReference.firstMatch(reference);
-            if (match == null) {
+            final cell = readCellReference(reference);
+            if (cell == null) {
               throw ReadFailure(XlsxReadError.damaged, 'cell $reference');
             }
-            column = _SheetReader._columnIndex(match.group(1)!);
-            row = int.parse(match.group(2)!) - 1;
+            (column, row) = cell;
           }
           if (row < 0) throw const ReadFailure(XlsxReadError.damaged, 'row 0');
           final style = int.tryParse(xml.attribute('s') ?? '') ?? 0;
@@ -642,8 +642,6 @@ const Set<String> _errorCodes = <String>{
   '#UNKNOWN!',
 };
 
-final RegExp _cellReference = RegExp(r'^([A-Z]{1,3})([0-9]{1,7})$');
-
 final class _SheetReader {
   _SheetReader(
     this._xml,
@@ -716,10 +714,10 @@ final class _SheetReader {
             _column++;
             if (_row < 0) _row = 0;
           } else {
-            final match = _cellReference.firstMatch(reference);
-            if (match == null) _damaged('cell $reference');
-            _column = _columnIndex(match.group(1)!);
-            _row = int.parse(match.group(2)!) - 1;
+            final cell = readCellReference(reference);
+            if (cell == null) _damaged('cell $reference');
+            _column = cell.$1;
+            _row = cell.$2;
             if (_row < 0) _damaged('cell $reference');
           }
           final styles = _cellStyles;
@@ -875,9 +873,6 @@ final class _SheetReader {
     if (value == null) _damaged('$what $text');
     return value;
   }
-
-  static int _columnIndex(String name) =>
-      name.codeUnits.fold(0, (index, unit) => index * 26 + unit - 0x40) - 1;
 
   Never _damaged(String what) =>
       throw ReadFailure(XlsxReadError.damaged, '${_xml.part}: $what');
