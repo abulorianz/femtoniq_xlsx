@@ -17,6 +17,7 @@ export 'src/stream/xlsx_stream_writer.dart'
 export 'src/read/xlsx_decoder.dart'
     show
         XlsxSheetDetails,
+        decodeXlsxCells,
         decodeXlsxSheet,
         listXlsxSheets,
         readXlsxRows,

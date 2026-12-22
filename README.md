@@ -136,6 +136,26 @@ line the writer has no name for reads as the nearest it has. A threaded
 comment of Excel 365 reads as the plain note Excel saves beside it. The
 values are read with `decodeXlsxSheet` or `readXlsxRows`.
 
+### Values and styles together
+
+`decodeXlsxCells` gives each cell its value and its style, in one pass over
+the sheet. A cell with a style and no value, such as a filled empty cell, is
+kept:
+
+```dart
+switch (decodeXlsxCells(bytes, name: 'Subscribers')) {
+  case XlsxReadSuccess(:final value):
+    final cell = value.cellAt(0, 0); // XlsxReadCell, or null
+    cell?.value;                     // an XlsxValue, or null
+    cell?.style;                     // an XlsxStyle, or null for the default
+  case XlsxReadFailure(:final error):
+    // The same codes as decodeXlsxSheet.
+}
+```
+
+The styles have the limits written above. `decodeXlsxSheet` and
+`readXlsxSheetDetails` do not change.
+
 ### Limits and failures
 
 A damaged or hostile file never throws. It gives an `XlsxReadFailure` with
