@@ -13,8 +13,9 @@
         publisher.
   - [x] `femtoniq_xlsx_writer` is discontinued, replaced by
         `femtoniq_xlsx` (checked on the pub.dev API, 2026-12-21).
-  - [ ] The screenshot is taken again from `tool/showcase.dart`, whose
-        caption now names `femtoniq_xlsx`.
+  - [x] The screenshot is taken again from `tool/showcase.dart`, whose
+        caption now names `femtoniq_xlsx` (the owner, in desktop Excel,
+        2026-12-22).
 - [x] Reading: `listXlsxSheets` and `decodeXlsxSheet`, with text, exact
       decimal numbers, dates (1900 and 1904), booleans and errors.
 - [x] A sealed result with fixed error codes (decision 3 A).
@@ -27,6 +28,8 @@
 - [x] From `excel` (MIT), approved ideas only: sheets found through the
       workbook relationships, and dates told by their number format
       (decision 6). Not taken: whole-document parsing, unlimited unpacking.
+- [x] The README says that Excel's Protected View shows formula cells empty
+      until editing is enabled (owner's decision, option 1, 2026-12-22).
 - [ ] Read files made by Excel, LibreOffice and Google Sheets themselves.
       A fix goes out as 1.1.1.
   - [x] LibreOffice Calc 24.2: a workbook it saved reads correctly, kept in
