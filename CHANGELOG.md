@@ -1,3 +1,14 @@
+## Unreleased
+
+- Fix: a formula error that Google Sheets saves as text, such as
+  `#DIV/0!`, reads as `XlsxErrorValue`, as it does from Excel. Only a
+  formula cell whose text is exactly one of Excel's error codes is read so.
+- Tests read a workbook made in Google Sheets.
+- README: Excel's Protected View shows formula cells empty until editing is
+  enabled, because the file holds no results.
+- A new screenshot from desktop Excel, with the `femtoniq_xlsx` caption.
+- A test reads a workbook saved by LibreOffice Calc itself.
+
 ## 1.1.0
 
 The package is renamed from `femtoniq_xlsx_writer`, because it now reads too.
