@@ -173,6 +173,24 @@ void main() {
       ]);
     });
 
+    test('a formula error saved as text, as Google Sheets does, is an '
+        'error', () {
+      final sheet = _read(
+        '<row r="1"><c r="A1" t="str"><f>1/0</f><v>#DIV/0!</v></c>'
+        '<c r="B1" t="str"><f>NA()</f><v>#N/A</v></c>'
+        '<c r="C1" t="str"><v>#DIV/0!</v></c>'
+        '<c r="D1" t="str"><f>"#DIV/0"</f><v>#DIV/0</v></c>'
+        '<c r="E1" t="str"><f>"x"</f><v>#ERROR!</v></c></row>',
+      );
+      expect(sheet.rows.single, const <XlsxValue?>[
+        XlsxErrorValue('#DIV/0!'),
+        XlsxErrorValue('#N/A'),
+        XlsxTextValue('#DIV/0!'),
+        XlsxTextValue('#DIV/0'),
+        XlsxTextValue('#ERROR!'),
+      ]);
+    });
+
     test('numbers are plain decimal text, rounded like Excel shows them', () {
       final sheet = _read(
         '<row r="1"><c r="A1"><v>0.30000000000000004</v></c>'
