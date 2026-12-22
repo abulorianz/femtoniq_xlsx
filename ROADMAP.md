@@ -64,6 +64,15 @@
       breaking the API (owner's choice, option 1 of the 2.0.0 plan,
       2026-12-22). No 2.0.0 is planned.
 
+- [x] Faster reading where the time goes (owner's choice, option 2 then
+      option 1, 2026-12-22). Measured on 300,000 rows: unpacking was 5% of
+      the time, so `dart:io` unpacking was left out. Numbers and cell
+      references are read by hand, each checked against the 1.1.0 reader
+      kept in `test/reference/`, and the piece loader uses tighter loops:
+      `readXlsxRows` 4.2 s to 2.8 s, `decodeXlsxSheet` 4.4 s to 3.1 s
+      (medians of three runs, compiled with `dart compile exe`).
+
 ## Later, when a user needs it
 
-- Faster unpacking with `dart:io` where it is available.
+- Faster unpacking with `dart:io` where it is available: measured as 5% of
+  reading time on 2026-12-22, so only if a user needs it.
