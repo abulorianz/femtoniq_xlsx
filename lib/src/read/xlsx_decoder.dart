@@ -149,6 +149,57 @@ Iterable<XlsxRowResult> _rows(
   }
 }
 
+/// The cells of one sheet of the workbook in [bytes], each with its value
+/// and its style, chosen as in [decodeXlsxSheet]. It reads what
+/// [decodeXlsxSheet] and [readXlsxSheetDetails] read together, in one pass
+/// over the sheet; neither of them changes.
+///
+/// A cell with a style and no value is kept, so a filled but empty cell is
+/// there. The styles have the limits written on [readXlsxSheetDetails].
+///
+/// Throws [ArgumentError] when both [index] and [name] are given, [index]
+/// is negative, or a limit is out of range.
+XlsxReadResult<XlsxCellSheet> decodeXlsxCells(
+  Uint8List bytes, {
+  int? index,
+  String? name,
+  XlsxReadLimits limits = const XlsxReadLimits(),
+}) {
+  if (index != null && name != null) {
+    throw ArgumentError('Give index or name, not both');
+  }
+  if (index != null && index < 0) {
+    throw ArgumentError.value(index, 'index', 'must not be negative');
+  }
+  limits.check();
+  return _guard(() {
+    final book = _Book.open(bytes, limits);
+    final sheet = book.find(index, name);
+    final reader = book.openSheet(sheet, book.formatStyles());
+    final rows = <List<XlsxReadCell?>>[];
+    for (var row = reader.next(); row != null; row = reader.next()) {
+      while (rows.length <= row.index) {
+        rows.add(<XlsxReadCell?>[]);
+      }
+      final cells = rows[row.index];
+      final styles = reader.lastStyles;
+      final width = row.cells.length > styles.length
+          ? row.cells.length
+          : styles.length;
+      for (var column = 0; column < width; column++) {
+        final value = column < row.cells.length ? row.cells[column] : null;
+        final style = column < styles.length ? styles[column] : null;
+        if (value == null && style == null) continue;
+        while (cells.length <= column) {
+          cells.add(null);
+        }
+        cells[column] = XlsxReadCell(value: value, style: style);
+      }
+    }
+    return XlsxCellSheet(name: sheet.name, rows: rows);
+  });
+}
+
 /// The merged cells, notes and cell styles of one sheet of the workbook in
 /// [bytes], chosen as in [decodeXlsxSheet]. They are given in the types the
 /// writer takes, so a sheet can be written again in the same shape. The
@@ -299,10 +350,7 @@ final class _Book {
   }
 
   XlsxSheetDetails readDetails(_SheetEntry sheet) {
-    final styleBytes = _part(_styles);
-    final styles = styleBytes == null
-        ? const <XlsxStyle?>[]
-        : readCellStyles(XlsxXmlReader(styleBytes, _pathOf(_styles)!));
+    final styles = formatStyles();
 
     final folder = _folderOf(sheet.path);
     final rels = _relationships(
@@ -405,8 +453,17 @@ final class _Book {
     );
   }
 
+  /// The style of each cell format of the workbook.
+  List<XlsxStyle?> formatStyles() {
+    final bytes = _part(_styles);
+    return bytes == null
+        ? const <XlsxStyle?>[]
+        : readCellStyles(XlsxXmlReader(bytes, _pathOf(_styles)!));
+  }
+
   /// A reader of the rows of [sheet], which unpacks it a piece at a time.
-  _SheetReader openSheet(_SheetEntry sheet) {
+  /// With [styles], cells with a style count too, and their styles are kept.
+  _SheetReader openSheet(_SheetEntry sheet, [List<XlsxStyle?>? styles]) {
     final kinds = _numberKinds();
     final strings = _sharedStringList();
     final pieces = _zip.pieces(sheet.path);
@@ -419,6 +476,7 @@ final class _Book {
       kinds,
       _date1904,
       _limits,
+      styles,
     );
   }
 
@@ -592,14 +650,23 @@ final class _SheetReader {
     this._strings,
     this._kinds,
     this._date1904,
-    this._limits,
-  );
+    this._limits, [
+    this._cellStyles,
+  ]);
 
   final XlsxXmlReader _xml;
   final List<String> _strings;
   final List<NumberKind> _kinds;
   final bool _date1904;
   final XlsxReadLimits _limits;
+
+  /// The style of each cell format, when styles are read too. A cell with
+  /// a style then counts even without a value.
+  final List<XlsxStyle?>? _cellStyles;
+  List<XlsxStyle?> _pendingStyles = <XlsxStyle?>[];
+
+  /// The styles of the row [next] gave last, when styles are read.
+  List<XlsxStyle?> lastStyles = const <XlsxStyle?>[];
 
   var _row = -1;
   var _column = -1;
@@ -655,9 +722,14 @@ final class _SheetReader {
             _row = int.parse(match.group(2)!) - 1;
             if (_row < 0) _damaged('cell $reference');
           }
+          final styles = _cellStyles;
+          final index = int.tryParse(_xml.attribute('s') ?? '') ?? 0;
+          final style = styles != null && index > 0 && index < styles.length
+              ? styles[index]
+              : null;
           final value = _cell();
-          if (value != null) {
-            final row = _place(_row, _column, value);
+          if (value != null || style != null) {
+            final row = _place(_row, _column, value, style);
             if (row != null) return row;
           }
         case 'sheetData':
@@ -670,7 +742,7 @@ final class _SheetReader {
 
   /// Puts [value] in the row being gathered. When it belongs to another
   /// row, the row gathered so far is given back.
-  XlsxRow? _place(int row, int column, XlsxValue value) {
+  XlsxRow? _place(int row, int column, XlsxValue? value, XlsxStyle? style) {
     if (row >= _limits.maxRows) {
       throw ReadFailure(XlsxReadError.tooManyRows, 'row ${row + 1}');
     }
@@ -686,14 +758,23 @@ final class _SheetReader {
     while (cells.length <= column) {
       cells.add(null);
     }
-    cells[column] = value;
+    if (value != null) cells[column] = value;
+    if (_cellStyles != null) {
+      final styles = _pendingStyles;
+      while (styles.length <= column) {
+        styles.add(null);
+      }
+      if (style != null) styles[column] = style;
+    }
     return finished;
   }
 
   XlsxRow? _flush() {
     if (_pending.isEmpty) return null;
     final row = XlsxRow(index: _pendingIndex, cells: _pending);
+    lastStyles = _pendingStyles;
     _pending = <XlsxValue?>[];
+    _pendingStyles = <XlsxStyle?>[];
     _pendingIndex = -1;
     return row;
   }
