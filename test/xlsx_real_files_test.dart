@@ -1,6 +1,7 @@
 import 'package:femtoniq_xlsx/femtoniq_xlsx.dart';
 import 'package:test/test.dart';
 
+import 'real_files/google_sheets.dart';
 import 'real_files/libreoffice_calc.dart';
 
 XlsxSheetData _sheet(XlsxReadResult<XlsxSheetData> result) => switch (result) {
@@ -86,6 +87,52 @@ void main() {
         const <List<XlsxValue?>>[
           <XlsxValue?>[XlsxTextValue('نص'), XlsxNumberValue('3', '')],
         ],
+      );
+    });
+  });
+
+  group('a workbook made in Google Sheets', () {
+    final bytes = googleSheetsWorkbook;
+
+    test('lists its sheets, the hidden one marked', () {
+      final result = listXlsxSheets(bytes);
+      final sheets = (result as XlsxReadSuccess<List<XlsxSheetInfo>>).value;
+      expect(sheets.map((s) => s.name), <String>['Sheet1', 'Sheet2']);
+      expect(sheets.map((s) => s.isHidden), <bool>[false, true]);
+    });
+
+    test('reads every value, the formula error as an error', () {
+      final sheet = _sheet(decodeXlsxSheet(bytes));
+      expect(sheet.rows, <List<XlsxValue?>>[
+        const <XlsxValue?>[
+          XlsxTextValue('Name'),
+          XlsxTextValue('Amount'),
+          XlsxTextValue('Date'),
+        ],
+        <XlsxValue?>[
+          const XlsxTextValue(' بالعالم'),
+          const XlsxNumberValue('1250.75', ''),
+          XlsxDateValue(DateTime.utc(2025, 12, 9)),
+        ],
+        <XlsxValue?>[
+          const XlsxTextValue('emoji 😀'),
+          const XlsxNumberValue('0.3', ''),
+          XlsxDateTimeValue(DateTime.utc(2025, 12, 9, 12)),
+        ],
+        const <XlsxValue?>[
+          XlsxBoolValue(true),
+          XlsxErrorValue('#DIV/0!'),
+          XlsxNumberValue('0.75', ''),
+        ],
+        const <XlsxValue?>[
+          XlsxNumberValue('-0.0015', ''),
+          XlsxNumberValue('0.25', ''),
+          XlsxTextValue(' بالعالم!'),
+        ],
+      ]);
+      expect(
+        _sheet(decodeXlsxSheet(bytes, name: 'Sheet2')).valueAt(0, 0),
+        const XlsxTextValue('secret'),
       );
     });
   });

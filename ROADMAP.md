@@ -37,8 +37,10 @@
         It needed no fix. A time of day alone, such as `18:00`, reads as a
         number, as the README says; reading it as a time would be new API.
   - [ ] Excel: `NOT VERIFIED`, waiting for a sample file saved by Excel.
-  - [ ] Google Sheets: `NOT VERIFIED`, waiting for a sample file downloaded
-        from Google Sheets as .xlsx.
+  - [x] Google Sheets: a workbook the owner downloaded from it, kept in
+        `test/real_files/`. One fault fixed: Sheets saves a formula's error
+        as text; a formula cell whose text is exactly one of Excel's error
+        codes now reads as an error (owner's choice, option 1, 2026-12-22).
 
 ## Later, when a user needs it
 
