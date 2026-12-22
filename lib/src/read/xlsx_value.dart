@@ -1,3 +1,5 @@
+import 'xlsx_read_result.dart' show XlsxReadError;
+
 /// A value read from a cell. An empty cell is `null`, not a value.
 ///
 /// A formula cell gives the result that was saved with the file, as the
@@ -156,4 +158,50 @@ final class XlsxSheetData {
     final cells = rows[row];
     return column < cells.length ? cells[column] : null;
   }
+}
+
+/// One row of a worksheet that holds at least one value.
+final class XlsxRow {
+  const XlsxRow({required this.index, required this.cells});
+
+  /// The row's position in the sheet, counted from 0: row 1 is 0.
+  final int index;
+
+  /// From column A to the row's last filled cell; an empty cell is `null`.
+  final List<XlsxValue?> cells;
+
+  /// The value at [column], counted from 0, or `null`.
+  XlsxValue? valueAt(int column) =>
+      column >= 0 && column < cells.length ? cells[column] : null;
+
+  @override
+  String toString() => 'XlsxRow($index, $cells)';
+}
+
+/// An item of `readXlsxRows`: [XlsxRowRead] for a row, or [XlsxRowsFailed],
+/// which comes last, when the file cannot be read to its end.
+sealed class XlsxRowResult {
+  const XlsxRowResult();
+}
+
+final class XlsxRowRead extends XlsxRowResult {
+  const XlsxRowRead(this.row);
+
+  final XlsxRow row;
+}
+
+/// Why reading stopped. Nothing follows it.
+final class XlsxRowsFailed extends XlsxRowResult {
+  const XlsxRowsFailed(this.error, [this.detail]);
+
+  final XlsxReadError error;
+
+  /// A short English note for logs, such as the part that failed. Not for
+  /// the user's screen, and not stable between versions.
+  final String? detail;
+
+  @override
+  String toString() => detail == null
+      ? 'XlsxRowsFailed(${error.name})'
+      : 'XlsxRowsFailed(${error.name}: $detail)';
 }

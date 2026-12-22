@@ -1,3 +1,13 @@
+## Unreleased
+
+- `readXlsxRows` reads a sheet one row at a time, as `XlsxRowRead` items and
+  a last `XlsxRowsFailed` when the file cannot be read to its end. The sheet
+  is unpacked a piece at a time, keeping only the last 32 KiB that deflate
+  refers back to. Reading 300,000 rows took a peak of 42 MB instead of
+  213 MB.
+- `decodeXlsxSheet` uses the same reader, so it no longer holds the sheet's
+  XML whole: the same file took 143 MB.
+
 ## 1.1.0
 
 The package is renamed from `femtoniq_xlsx_writer`, because it now reads too.
