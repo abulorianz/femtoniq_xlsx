@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Fix: a line break that desktop Excel saved as CR LF inside a cell's text
+  read as CR LF; it now reads as LF, as XML 1.0 asks (a lone CR too). In an
+  attribute, a tab or line break reads as a space. `&#13;` and Excel's
+  `_x000D_` still give CR.
+- Tests read a workbook saved by desktop Excel.
 - Reading is about a third faster, with the same results: numbers and cell
   references are read by hand instead of with regular expressions, and the
   sheet's pieces are loaded with tighter loops. 300,000 rows took 2.8 s
