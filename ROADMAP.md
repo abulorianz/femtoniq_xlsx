@@ -31,10 +31,14 @@
 - [x] The README says that Excel's Protected View shows formula cells empty
       until editing is enabled (owner's decision, option 1, 2026-12-22).
 
-## 1.2.0 — real files, large sheets, details and speed (ready to publish)
+## 1.2.0 — real files, large sheets, details and speed (published 2026-12-22)
 
 > One release for what was planned as 1.1.1, 1.2.0 and 1.3.0: it adds
 > public API, so by semantic versioning it is a minor release.
+
+- [x] The owner published `femtoniq_xlsx` 1.2.0 (merge
+      `83b71e9383df38181c22c34e7a4399f2f9ba7620`, signed tag `v1.2.0`) under
+      the `femtoniq.com` publisher.
 
 - [x] Read files made by Excel, LibreOffice and Google Sheets themselves.
       The fixes go out in 1.2.0.
