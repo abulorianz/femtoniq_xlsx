@@ -78,7 +78,9 @@ A cell reads as one of:
   format, in both the 1900 and the 1904 date systems. The `DateTime` is UTC
   only so its fields are the clock time of the file; do not convert it.
   Durations such as `[h]:mm`, and numbers outside Excel's dates, stay numbers.
-- `XlsxBoolValue` and `XlsxErrorValue` (`#DIV/0!`, `#N/A`…).
+- `XlsxBoolValue` and `XlsxErrorValue` (`#DIV/0!`, `#N/A`…). Google Sheets
+  saves a formula's error as text; a formula cell whose text is exactly one
+  of Excel's error codes reads as `XlsxErrorValue` too.
 
 A formula gives the result saved with the file. A file that no spreadsheet
 program has opened may hold none, and the cell reads as empty. Rows start at
@@ -254,8 +256,10 @@ const XlsxFormula('SUM(B3:B10)');
 
 Write the formula without `=`, with English function names and `,` between
 arguments. The file holds no result: the application that opens it calculates,
-and some viewers show the cell empty. Never build a formula from text you do not
-trust; use `XlsxText`, which is never a formula.
+and some viewers show the cell empty. Excel opens a downloaded or emailed file in
+Protected View, which does not calculate, so formula cells and charts built on
+them stay empty until the user clicks **Enable Editing**. Never build a formula
+from text you do not trust; use `XlsxText`, which is never a formula.
 
 ## Rules, links and comments
 
