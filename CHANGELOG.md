@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Reading is about a third faster, with the same results: numbers and cell
+  references are read by hand instead of with regular expressions, and the
+  sheet's pieces are loaded with tighter loops. 300,000 rows took 2.8 s
+  instead of 4.2 s with `readXlsxRows` (median of three runs).
 - `decodeXlsxCells` gives each cell of a sheet its value and its style
   together, as `XlsxReadCell`, in one pass. A cell with a style and no
   value is kept. The existing functions do not change.
