@@ -14,7 +14,8 @@ library;
 
 export 'src/stream/xlsx_stream_writer.dart'
     show XlsxStreamSheet, XlsxStreamWriter;
-export 'src/read/xlsx_decoder.dart' show decodeXlsxSheet, listXlsxSheets;
+export 'src/read/xlsx_decoder.dart'
+    show decodeXlsxSheet, listXlsxSheets, readXlsxRows;
 export 'src/read/xlsx_read_limits.dart';
 export 'src/read/xlsx_read_result.dart'
     show XlsxReadError, XlsxReadFailure, XlsxReadResult, XlsxReadSuccess;

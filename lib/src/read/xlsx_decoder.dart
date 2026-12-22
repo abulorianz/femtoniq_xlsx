@@ -53,24 +53,96 @@ XlsxReadResult<XlsxSheetData> decodeXlsxSheet(
   limits.check();
   return _guard(() {
     final book = _Book.open(bytes, limits);
-    final _SheetEntry? sheet;
-    if (name != null) {
-      sheet = book.sheets.where((s) => s.name == name).firstOrNull;
-    } else {
-      final at = index ?? 0;
-      sheet = at < book.sheets.length ? book.sheets[at] : null;
+    final sheet = book.find(index, name);
+    final reader = book.openSheet(sheet);
+    final rows = <List<XlsxValue?>>[];
+    for (var row = reader.next(); row != null; row = reader.next()) {
+      while (rows.length <= row.index) {
+        rows.add(<XlsxValue?>[]);
+      }
+      final cells = rows[row.index];
+      if (cells.isEmpty) {
+        rows[row.index] = row.cells;
+        continue;
+      }
+      // The same row again, in a file that splits it: merge the cells.
+      for (var column = 0; column < row.cells.length; column++) {
+        final value = row.cells[column];
+        if (value == null) continue;
+        while (cells.length <= column) {
+          cells.add(null);
+        }
+        cells[column] = value;
+      }
     }
-    if (sheet == null) {
-      throw ReadFailure(XlsxReadError.sheetNotFound, name ?? 'index $index');
-    }
-    if (!sheet.isWorksheet) {
-      throw ReadFailure(
-        XlsxReadError.unsupported,
-        '${sheet.name} has no cells',
-      );
-    }
-    return XlsxSheetData(name: sheet.name, rows: book.readSheet(sheet));
+    return XlsxSheetData(name: sheet.name, rows: rows);
   });
+}
+
+/// The rows of one sheet of the workbook in [bytes], one at a time, top to
+/// bottom as the file holds them: the sheet at [index] among the tabs,
+/// counted from 0, or the sheet called [name]. With neither, the first
+/// sheet.
+///
+/// Each item is an [XlsxRowRead] for a row that holds at least one value,
+/// or, last, one [XlsxRowsFailed] when the file is damaged, hostile or over
+/// a limit. Rows given before a failure came from the file as it was read;
+/// the failure can still be about the file as a whole, such as a checksum
+/// at the end of the sheet. Empty rows are left out, so read the row's
+/// position from [XlsxRow.index].
+///
+/// The sheet is unpacked a piece at a time, so its rows are never all in
+/// memory, and neither is its XML. The shared text of the workbook is held
+/// in memory while the rows are read. Each pass over the result reads the
+/// file again.
+///
+/// Throws [ArgumentError] at once, before any reading, when both [index]
+/// and [name] are given, [index] is negative, or a limit is out of range.
+Iterable<XlsxRowResult> readXlsxRows(
+  Uint8List bytes, {
+  int? index,
+  String? name,
+  XlsxReadLimits limits = const XlsxReadLimits(),
+}) {
+  if (index != null && name != null) {
+    throw ArgumentError('Give index or name, not both');
+  }
+  if (index != null && index < 0) {
+    throw ArgumentError.value(index, 'index', 'must not be negative');
+  }
+  limits.check();
+  return _rows(bytes, index, name, limits);
+}
+
+Iterable<XlsxRowResult> _rows(
+  Uint8List bytes,
+  int? index,
+  String? name,
+  XlsxReadLimits limits,
+) sync* {
+  final opened = _guard(() {
+    final book = _Book.open(bytes, limits);
+    return book.openSheet(book.find(index, name));
+  });
+  final _SheetReader reader;
+  switch (opened) {
+    case XlsxReadFailure(:final error, :final detail):
+      yield XlsxRowsFailed(error, detail);
+      return;
+    case XlsxReadSuccess(:final value):
+      reader = value;
+  }
+  while (true) {
+    final step = _guard(reader.next);
+    switch (step) {
+      case XlsxReadFailure(:final error, :final detail):
+        yield XlsxRowsFailed(error, detail);
+        return;
+      case XlsxReadSuccess(:final value):
+        if (value == null) return;
+        yield XlsxRowRead(value);
+    }
+  }
 }
 
 XlsxReadResult<T> _guard<T>(T Function() read) {
@@ -170,20 +242,42 @@ final class _Book {
   final bool _date1904;
   final Map<String, _Relationship> _rels;
 
-  List<List<XlsxValue?>> readSheet(_SheetEntry sheet) {
+  /// The worksheet at [index], or called [name]; the first with neither.
+  _SheetEntry find(int? index, String? name) {
+    final _SheetEntry? sheet;
+    if (name != null) {
+      sheet = sheets.where((s) => s.name == name).firstOrNull;
+    } else {
+      final at = index ?? 0;
+      sheet = at < sheets.length ? sheets[at] : null;
+    }
+    if (sheet == null) {
+      throw ReadFailure(XlsxReadError.sheetNotFound, name ?? 'index $index');
+    }
+    if (!sheet.isWorksheet) {
+      throw ReadFailure(
+        XlsxReadError.unsupported,
+        '${sheet.name} has no cells',
+      );
+    }
+    return sheet;
+  }
+
+  /// A reader of the rows of [sheet], which unpacks it a piece at a time.
+  _SheetReader openSheet(_SheetEntry sheet) {
     final kinds = _numberKinds();
     final strings = _sharedStringList();
-    final bytes = _zip.read(sheet.path);
-    if (bytes == null) {
+    final pieces = _zip.pieces(sheet.path);
+    if (pieces == null) {
       throw ReadFailure(XlsxReadError.damaged, 'missing ${sheet.path}');
     }
     return _SheetReader(
-      XlsxXmlReader(bytes, sheet.path),
+      XlsxXmlReader.pieces(pieces.next, sheet.path),
       strings,
       kinds,
       _date1904,
       _limits,
-    ).read();
+    );
   }
 
   String? _pathOf(String typeEnding) =>
@@ -364,18 +458,35 @@ final class _SheetReader {
   final List<NumberKind> _kinds;
   final bool _date1904;
   final XlsxReadLimits _limits;
-  final List<List<XlsxValue?>> _rows = <List<XlsxValue?>>[];
 
-  List<List<XlsxValue?>> read() {
-    var row = -1;
-    var column = -1;
-    var seenRoot = false;
+  var _row = -1;
+  var _column = -1;
+  var _seenRoot = false;
+  var _done = false;
+
+  /// The row being gathered: its index and its cells.
+  var _pendingIndex = -1;
+  List<XlsxValue?> _pending = <XlsxValue?>[];
+
+  /// The next row that holds a value, or `null` at the end of the sheet.
+  XlsxRow? next() {
+    if (_done) return null;
     while (true) {
       final event = _xml.next();
-      if (event == XmlEvent.done) break;
+      if (event == XmlEvent.done) {
+        _done = true;
+        return _flush();
+      }
+      if (event == XmlEvent.end) {
+        if (_xml.name == 'row') {
+          final row = _flush();
+          if (row != null) return row;
+        }
+        continue;
+      }
       if (event != XmlEvent.start) continue;
-      if (!seenRoot) {
-        seenRoot = true;
+      if (!_seenRoot) {
+        _seenRoot = true;
         if (_xml.name != 'worksheet') {
           throw ReadFailure(
             XlsxReadError.damaged,
@@ -387,47 +498,62 @@ final class _SheetReader {
       switch (_xml.name) {
         case 'row':
           final r = _xml.attribute('r');
-          row = r == null ? row + 1 : _number(r, 'row') - 1;
-          if (row < 0) _damaged('row $r');
-          column = -1;
+          _row = r == null ? _row + 1 : _number(r, 'row') - 1;
+          if (_row < 0) _damaged('row $r');
+          _column = -1;
         case 'c':
           final reference = _xml.attribute('r');
           if (reference == null) {
-            column++;
-            if (row < 0) row = 0;
+            _column++;
+            if (_row < 0) _row = 0;
           } else {
             final match = _cellReference.firstMatch(reference);
             if (match == null) _damaged('cell $reference');
-            column = _columnIndex(match.group(1)!);
-            row = int.parse(match.group(2)!) - 1;
-            if (row < 0) _damaged('cell $reference');
+            _column = _columnIndex(match.group(1)!);
+            _row = int.parse(match.group(2)!) - 1;
+            if (_row < 0) _damaged('cell $reference');
           }
           final value = _cell();
-          if (value != null) _place(row, column, value);
+          if (value != null) {
+            final row = _place(_row, _column, value);
+            if (row != null) return row;
+          }
         case 'sheetData':
           break;
         default:
           if (_xml.depth > 1 && _xml.name != 'sheetData') _xml.skipElement();
       }
     }
-    return _rows;
   }
 
-  void _place(int row, int column, XlsxValue value) {
+  /// Puts [value] in the row being gathered. When it belongs to another
+  /// row, the row gathered so far is given back.
+  XlsxRow? _place(int row, int column, XlsxValue value) {
     if (row >= _limits.maxRows) {
       throw ReadFailure(XlsxReadError.tooManyRows, 'row ${row + 1}');
     }
     if (column >= _limits.maxColumns) {
       throw ReadFailure(XlsxReadError.tooManyColumns, 'column ${column + 1}');
     }
-    while (_rows.length <= row) {
-      _rows.add(<XlsxValue?>[]);
+    XlsxRow? finished;
+    if (row != _pendingIndex) {
+      finished = _flush();
+      _pendingIndex = row;
     }
-    final cells = _rows[row];
+    final cells = _pending;
     while (cells.length <= column) {
       cells.add(null);
     }
     cells[column] = value;
+    return finished;
+  }
+
+  XlsxRow? _flush() {
+    if (_pending.isEmpty) return null;
+    final row = XlsxRow(index: _pendingIndex, cells: _pending);
+    _pending = <XlsxValue?>[];
+    _pendingIndex = -1;
+    return row;
   }
 
   /// The value of the `<c>` element just opened, reading to its end.

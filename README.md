@@ -87,6 +87,30 @@ program has opened may hold none, and the cell reads as empty. Rows start at
 row 1 and run to the last filled row; each row runs to its last filled cell.
 Which row holds the titles is the caller's choice.
 
+### Row by row
+
+`readXlsxRows` reads one row at a time, for sheets too large to hold whole.
+The sheet is unpacked a piece at a time, so neither its rows nor its XML are
+all in memory; the shared text of the workbook is.
+
+```dart
+for (final item in readXlsxRows(bytes, name: 'Subscribers')) {
+  switch (item) {
+    case XlsxRowRead(:final row):
+      // row.index counts from 0; row.cells runs to the last filled cell.
+    case XlsxRowsFailed(:final error):
+      // Comes last, when the file cannot be read to its end.
+  }
+}
+```
+
+Rows with no value are left out, so read the position from `row.index`.
+Rows come in the order of the file. The rows before a failure were read from
+the file, but the failure can be about the file as a whole, such as a
+checksum at the end of the sheet. Each pass over the result reads the file
+again. A wrong argument throws when `readXlsxRows` is called, before any
+reading. `decodeXlsxSheet` uses the same reader.
+
 ### Limits and failures
 
 A damaged or hostile file never throws. It gives an `XlsxReadFailure` with
@@ -107,7 +131,7 @@ XML reader refuses a document type declaration, so no entity can expand.
 
 ### Off the main isolate
 
-Both functions are synchronous and keep no state, so a large file can be read
+The functions are synchronous and keep no state, so a large file can be read
 without freezing the screen:
 
 ```dart
