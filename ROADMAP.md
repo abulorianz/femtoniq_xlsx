@@ -28,7 +28,14 @@
       workbook relationships, and dates told by their number format
       (decision 6). Not taken: whole-document parsing, unlimited unpacking.
 - [ ] Read files made by Excel, LibreOffice and Google Sheets themselves.
-      `NOT VERIFIED`; a fix goes out as 1.1.1.
+      A fix goes out as 1.1.1.
+  - [x] LibreOffice Calc 24.2: a workbook it saved reads correctly, kept in
+        `test/real_files/` and checked by `test/xlsx_real_files_test.dart`.
+        It needed no fix. A time of day alone, such as `18:00`, reads as a
+        number, as the README says; reading it as a time would be new API.
+  - [ ] Excel: `NOT VERIFIED`, waiting for a sample file saved by Excel.
+  - [ ] Google Sheets: `NOT VERIFIED`, waiting for a sample file downloaded
+        from Google Sheets as .xlsx.
 
 ## Later, when a user needs it
 
