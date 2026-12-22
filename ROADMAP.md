@@ -46,12 +46,11 @@
       and column styles, theme and indexed colors, more than one border
       color.
 
-## 2.0.0 — planned, not started
+## 1.3.0 — values and styles together
 
-- [ ] A cell type with the value and its style together, a breaking change
-      (owner's choice, option 3). Its plan goes to the owner before any
-      code: what breaks, how users move, and whether `readXlsxSheetDetails`
-      stays.
+- [x] `decodeXlsxCells`: each cell with its value and its style, without
+      breaking the API (owner's choice, option 1 of the 2.0.0 plan,
+      2026-12-22). No 2.0.0 is planned.
 
 ## Later, when a user needs it
 

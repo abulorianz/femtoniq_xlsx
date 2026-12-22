@@ -1,3 +1,4 @@
+import '../xlsx_style.dart';
 import 'xlsx_read_result.dart' show XlsxReadError;
 
 /// A value read from a cell. An empty cell is `null`, not a value.
@@ -204,4 +205,44 @@ final class XlsxRowsFailed extends XlsxRowResult {
   String toString() => detail == null
       ? 'XlsxRowsFailed(${error.name})'
       : 'XlsxRowsFailed(${error.name}: $detail)';
+}
+
+/// A cell read with its value and its style, by `decodeXlsxCells`.
+final class XlsxReadCell {
+  const XlsxReadCell({this.value, this.style});
+
+  /// `null` for a cell that has a style and no value.
+  final XlsxValue? value;
+
+  /// `null` for the default look.
+  final XlsxStyle? style;
+
+  @override
+  bool operator ==(Object other) =>
+      other is XlsxReadCell && other.value == value && other.style == style;
+
+  @override
+  int get hashCode => Object.hash(value, style);
+
+  @override
+  String toString() =>
+      'XlsxReadCell($value, ${style == null ? '-' : 'styled'})';
+}
+
+/// The cells of one worksheet, each with its value and its style.
+final class XlsxCellSheet {
+  const XlsxCellSheet({required this.name, required this.rows});
+
+  final String name;
+
+  /// Row by row from row 1, as in `XlsxSheetData.rows`. A cell with neither
+  /// a value nor a style is `null`; a row with neither runs empty.
+  final List<List<XlsxReadCell?>> rows;
+
+  /// The cell at [row] and [column], counted from 0, or `null`.
+  XlsxReadCell? cellAt(int row, int column) {
+    if (row < 0 || row >= rows.length || column < 0) return null;
+    final cells = rows[row];
+    return column < cells.length ? cells[column] : null;
+  }
 }
