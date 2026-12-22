@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `decodeXlsxCells` gives each cell of a sheet its value and its style
+  together, as `XlsxReadCell`, in one pass. A cell with a style and no
+  value is kept. The existing functions do not change.
 - `readXlsxSheetDetails` reads the merged cells, the notes and the style of
   each cell of a sheet, as `XlsxRange`, `XlsxComment` and `XlsxStyle`.
   Theme colors read as `null`.
