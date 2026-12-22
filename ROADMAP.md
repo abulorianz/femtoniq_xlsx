@@ -30,8 +30,14 @@
       (decision 6). Not taken: whole-document parsing, unlimited unpacking.
 - [x] The README says that Excel's Protected View shows formula cells empty
       until editing is enabled (owner's decision, option 1, 2026-12-22).
+
+## 1.2.0 — real files, large sheets, details and speed (ready to publish)
+
+> One release for what was planned as 1.1.1, 1.2.0 and 1.3.0: it adds
+> public API, so by semantic versioning it is a minor release.
+
 - [x] Read files made by Excel, LibreOffice and Google Sheets themselves.
-      A fix goes out as 1.1.1.
+      The fixes go out in 1.2.0.
   - [x] LibreOffice Calc 24.2: a workbook it saved reads correctly, kept in
         `test/real_files/` and checked by `test/xlsx_real_files_test.dart`.
         It needed no fix. A time of day alone, such as `18:00`, reads as a
@@ -44,8 +50,6 @@
         `test/real_files/`. One fault fixed: Sheets saves a formula's error
         as text; a formula cell whose text is exactly one of Excel's error
         codes now reads as an error (owner's choice, option 1, 2026-12-22).
-
-## 1.2.0 — reading large sheets
 
 - [x] Reading row by row: `readXlsxRows`, an `Iterable` of `XlsxRowRead`
       and a last `XlsxRowsFailed` (owner's choice, option 1, 2026-12-22).
@@ -60,8 +64,6 @@
       writer's types (owner's choice, option 1, 2026-12-22). Not read: row
       and column styles, theme and indexed colors, more than one border
       color.
-
-## 1.3.0 — values and styles together
 
 - [x] `decodeXlsxCells`: each cell with its value and its style, without
       breaking the API (owner's choice, option 1 of the 2.0.0 plan,

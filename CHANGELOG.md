@@ -1,4 +1,4 @@
-## Unreleased
+## 1.2.0
 
 - Fix: a line break that desktop Excel saved as CR LF inside a cell's text
   read as CR LF; it now reads as LF, as XML 1.0 asks (a lone CR too). In an
