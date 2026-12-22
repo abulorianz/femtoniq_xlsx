@@ -17,6 +17,14 @@
   213 MB.
 - `decodeXlsxSheet` uses the same reader, so it no longer holds the sheet's
   XML whole: the same file took 143 MB.
+- Fix: a formula error that Google Sheets saves as text, such as
+  `#DIV/0!`, reads as `XlsxErrorValue`, as it does from Excel. Only a
+  formula cell whose text is exactly one of Excel's error codes is read so.
+- Tests read a workbook made in Google Sheets.
+- README: Excel's Protected View shows formula cells empty until editing is
+  enabled, because the file holds no results.
+- A new screenshot from desktop Excel, with the `femtoniq_xlsx` caption.
+- A test reads a workbook saved by LibreOffice Calc itself.
 
 ## 1.1.0
 
