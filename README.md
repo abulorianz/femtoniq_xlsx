@@ -205,8 +205,10 @@ const XlsxFormula('SUM(B3:B10)');
 
 Write the formula without `=`, with English function names and `,` between
 arguments. The file holds no result: the application that opens it calculates,
-and some viewers show the cell empty. Never build a formula from text you do not
-trust; use `XlsxText`, which is never a formula.
+and some viewers show the cell empty. Excel opens a downloaded or emailed file in
+Protected View, which does not calculate, so formula cells and charts built on
+them stay empty until the user clicks **Enable Editing**. Never build a formula
+from text you do not trust; use `XlsxText`, which is never a formula.
 
 ## Rules, links and comments
 
