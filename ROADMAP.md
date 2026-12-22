@@ -9,7 +9,7 @@
   - [x] Package name, library file, imports, README and CHANGELOG.
   - [x] The owner renamed the GitHub repository to `femtoniq_xlsx`.
   - [x] The owner published `femtoniq_xlsx` 1.1.0 (merge
-        `0931cf684676d6a5381666cefde3877d0cd66aee`) under the `femtoniq.com`
+        `63b03bc2db71a9e08f68e7026094984dd21e0f83`) under the `femtoniq.com`
         publisher.
   - [x] `femtoniq_xlsx_writer` is discontinued, replaced by
         `femtoniq_xlsx` (checked on the pub.dev API, 2026-12-21).
