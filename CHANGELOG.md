@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `readXlsxSheetDetails` reads the merged cells, the notes and the style of
+  each cell of a sheet, as `XlsxRange`, `XlsxComment` and `XlsxStyle`.
+  Theme colors read as `null`.
 - `readXlsxRows` reads a sheet one row at a time, as `XlsxRowRead` items and
   a last `XlsxRowsFailed` when the file cannot be read to its end. The sheet
   is unpacked a piece at a time, keeping only the last 32 KiB that deflate
