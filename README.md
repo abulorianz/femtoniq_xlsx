@@ -70,6 +70,7 @@ tabs, and whether it is hidden or holds no cells, such as a chart sheet.
 A cell reads as one of:
 
 - `XlsxTextValue`, from shared, inline or formula text, rich text joined.
+  A line break reads as `\n`, also where Excel saved `\r\n`.
 - `XlsxNumberValue`, as plain decimal text such as `0.0015`, never a
   `double`. Excel keeps numbers as doubles and shows 15 significant digits;
   the value is rounded the same way, so `0.30000000000000004` reads as `0.3`.

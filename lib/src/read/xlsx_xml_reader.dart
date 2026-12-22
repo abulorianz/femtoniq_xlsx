@@ -16,6 +16,9 @@ const int _quote = 0x22; // "
 const int _apostrophe = 0x27; // '
 const int _colon = 0x3A; // :
 const int _ampersand = 0x26; // &
+const int _cr = 0x0D;
+const int _lf = 0x0A;
+const int _tab = 0x09;
 
 /// A small pull parser for the XML inside a workbook, reading UTF-8 bytes in
 /// place.
@@ -209,7 +212,7 @@ final class XlsxXmlReader {
           final start = _at + 9;
           final stop = _indexOfText(']]>', start);
           _at = stop + 3;
-          text = _decode(start, stop);
+          text = _lineEnds(_decode(start, stop));
           return XmlEvent.text;
         }
         // <!DOCTYPE and anything else: refused, so nothing can expand.
@@ -276,7 +279,11 @@ final class XlsxXmlReader {
       final start = _at + 1;
       final stop = _indexOf(<int>[quote], start);
       _at = stop + 1;
-      _attributes[_localName(attributeName)] = _decodeText(start, stop);
+      _attributes[_localName(attributeName)] = _decodeText(
+        start,
+        stop,
+        attribute: true,
+      );
     }
     _rootSeen = true;
     _open.add(name);
@@ -366,18 +373,37 @@ final class XlsxXmlReader {
     }
   }
 
-  String _decodeText(int start, int stop) {
+  /// Text or an attribute value, with entities expanded and line ends
+  /// normalized as XML 1.0 (section 2.11) asks: a literal CR LF or a lone CR
+  /// becomes LF. Excel on Windows writes CR LF inside cell text. In an
+  /// attribute value every literal tab, CR and LF then becomes a space
+  /// (section 3.3.3). A character reference such as `&#13;` is kept as is.
+  String _decodeText(int start, int stop, {bool attribute = false}) {
     var hasEntity = false;
+    var hasSpecial = false;
     for (var i = start; i < stop; i++) {
-      if (_bytes[i] == _ampersand) {
+      final byte = _bytes[i];
+      if (byte == _ampersand) {
         hasEntity = true;
-        break;
+      } else if (byte == _lt && !hasEntity) {
+        _fail('< in text');
+      } else if (byte == _cr || (attribute && (byte == _lf || byte == _tab))) {
+        hasSpecial = true;
       }
-      if (_bytes[i] == _lt) _fail('< in text');
     }
-    final raw = _decode(start, stop);
+    var raw = _decode(start, stop);
+    if (hasSpecial) {
+      raw = _lineEnds(raw);
+      if (attribute) raw = raw.replaceAll(_attributeSpace, ' ');
+    }
     return hasEntity ? _entities(raw) : raw;
   }
+
+  static final RegExp _attributeSpace = RegExp('[\t\n]');
+
+  static String _lineEnds(String raw) => raw.contains('\r')
+      ? raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n')
+      : raw;
 
   String _entities(String raw) {
     final buffer = StringBuffer();
