@@ -30,13 +30,16 @@
       (decision 6). Not taken: whole-document parsing, unlimited unpacking.
 - [x] The README says that Excel's Protected View shows formula cells empty
       until editing is enabled (owner's decision, option 1, 2026-12-22).
-- [ ] Read files made by Excel, LibreOffice and Google Sheets themselves.
+- [x] Read files made by Excel, LibreOffice and Google Sheets themselves.
       A fix goes out as 1.1.1.
   - [x] LibreOffice Calc 24.2: a workbook it saved reads correctly, kept in
         `test/real_files/` and checked by `test/xlsx_real_files_test.dart`.
         It needed no fix. A time of day alone, such as `18:00`, reads as a
         number, as the README says; reading it as a time would be new API.
-  - [ ] Excel: `NOT VERIFIED`, waiting for a sample file saved by Excel.
+  - [x] Excel (desktop, AppVersion 16.0300): the check workbook, saved by
+        the owner, kept in `test/real_files/` with the saving folder and
+        name blanked. One fault fixed: CR LF inside cell text now reads as
+        LF, as XML 1.0 asks (2026-12-22).
   - [x] Google Sheets: a workbook the owner downloaded from it, kept in
         `test/real_files/`. One fault fixed: Sheets saves a formula's error
         as text; a formula cell whose text is exactly one of Excel's error
