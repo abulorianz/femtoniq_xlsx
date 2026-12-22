@@ -53,7 +53,18 @@
       XML), compiled with `dart compile exe`: peak memory 213 MB before,
       42 MB with `readXlsxRows`, 143 MB with `decodeXlsxSheet`.
 
+- [x] Reading merges, notes and cell styles: `readXlsxSheetDetails`, in the
+      writer's types (owner's choice, option 1, 2026-12-22). Not read: row
+      and column styles, theme and indexed colors, more than one border
+      color.
+
+## 2.0.0 — planned, not started
+
+- [ ] A cell type with the value and its style together, a breaking change
+      (owner's choice, option 3). Its plan goes to the owner before any
+      code: what breaks, how users move, and whether `readXlsxSheetDetails`
+      stays.
+
 ## Later, when a user needs it
 
 - Faster unpacking with `dart:io` where it is available.
-- Reading merges, styles and comments.

@@ -1,6 +1,10 @@
 import 'dart:typed_data' show Uint8List;
 
+import '../xlsx_comment.dart';
+import '../xlsx_range.dart';
+import '../xlsx_style.dart';
 import 'xlsx_date_reading.dart';
+import 'xlsx_details_reading.dart';
 import 'xlsx_number_text.dart';
 import 'xlsx_read_limits.dart';
 import 'xlsx_read_result.dart';
@@ -145,6 +149,36 @@ Iterable<XlsxRowResult> _rows(
   }
 }
 
+/// The merged cells, notes and cell styles of one sheet of the workbook in
+/// [bytes], chosen as in [decodeXlsxSheet]. They are given in the types the
+/// writer takes, so a sheet can be written again in the same shape. The
+/// values are read with [decodeXlsxSheet] or [readXlsxRows].
+///
+/// Only the styles of cells are read, not those of whole rows or columns.
+/// Colors are read when the file gives them as RGB; theme and indexed
+/// colors read as `null`. Borders keep one color, the first one given.
+///
+/// Throws [ArgumentError] when both [index] and [name] are given, [index]
+/// is negative, or a limit is out of range.
+XlsxReadResult<XlsxSheetDetails> readXlsxSheetDetails(
+  Uint8List bytes, {
+  int? index,
+  String? name,
+  XlsxReadLimits limits = const XlsxReadLimits(),
+}) {
+  if (index != null && name != null) {
+    throw ArgumentError('Give index or name, not both');
+  }
+  if (index != null && index < 0) {
+    throw ArgumentError.value(index, 'index', 'must not be negative');
+  }
+  limits.check();
+  return _guard(() {
+    final book = _Book.open(bytes, limits);
+    return book.readDetails(book.find(index, name));
+  });
+}
+
 XlsxReadResult<T> _guard<T>(T Function() read) {
   try {
     return XlsxReadSuccess<T>(read());
@@ -162,6 +196,7 @@ const String _officeDocument = '/officeDocument';
 const String _worksheet = '/worksheet';
 const String _styles = '/styles';
 const String _sharedStrings = '/sharedStrings';
+const String _comments = '/comments';
 
 final class _SheetEntry {
   _SheetEntry(this.name, this.isHidden, this.isWorksheet, this.path);
@@ -261,6 +296,113 @@ final class _Book {
       );
     }
     return sheet;
+  }
+
+  XlsxSheetDetails readDetails(_SheetEntry sheet) {
+    final styleBytes = _part(_styles);
+    final styles = styleBytes == null
+        ? const <XlsxStyle?>[]
+        : readCellStyles(XlsxXmlReader(styleBytes, _pathOf(_styles)!));
+
+    final folder = _folderOf(sheet.path);
+    final rels = _relationships(
+      _zip,
+      folder,
+      '${folder}_rels/${_fileOf(sheet.path)}.rels',
+      required: false,
+    );
+    final commentsPath = rels.values
+        .where((r) => r.type.endsWith(_comments))
+        .firstOrNull
+        ?.path;
+    var comments = const <XlsxComment>[];
+    if (commentsPath != null) {
+      final bytes = _zip.read(commentsPath);
+      if (bytes == null) {
+        throw ReadFailure(XlsxReadError.damaged, 'missing $commentsPath');
+      }
+      comments = readComments(XlsxXmlReader(bytes, commentsPath), _richText);
+    }
+
+    final pieces = _zip.pieces(sheet.path);
+    if (pieces == null) {
+      throw ReadFailure(XlsxReadError.damaged, 'missing ${sheet.path}');
+    }
+    final xml = XlsxXmlReader.pieces(pieces.next, sheet.path);
+    final merges = <XlsxRange>[];
+    final cellStyles = <int, Map<int, int>>{};
+    var row = -1;
+    var column = -1;
+    var seenRoot = false;
+    while (true) {
+      final event = xml.next();
+      if (event == XmlEvent.done) break;
+      if (event != XmlEvent.start) continue;
+      if (!seenRoot) {
+        seenRoot = true;
+        if (xml.name != 'worksheet') {
+          throw ReadFailure(
+            XlsxReadError.damaged,
+            '${xml.part}: not a worksheet',
+          );
+        }
+        continue;
+      }
+      switch (xml.name) {
+        case 'row':
+          final r = int.tryParse(xml.attribute('r') ?? '');
+          row = r == null ? row + 1 : r - 1;
+          column = -1;
+        case 'c':
+          final reference = xml.attribute('r');
+          if (reference == null) {
+            column++;
+            if (row < 0) row = 0;
+          } else {
+            final match = _cellReference.firstMatch(reference);
+            if (match == null) {
+              throw ReadFailure(XlsxReadError.damaged, 'cell $reference');
+            }
+            column = _SheetReader._columnIndex(match.group(1)!);
+            row = int.parse(match.group(2)!) - 1;
+          }
+          if (row < 0) throw const ReadFailure(XlsxReadError.damaged, 'row 0');
+          final style = int.tryParse(xml.attribute('s') ?? '') ?? 0;
+          if (style > 0 && style < styles.length && styles[style] != null) {
+            if (row >= _limits.maxRows) {
+              throw ReadFailure(XlsxReadError.tooManyRows, 'row ${row + 1}');
+            }
+            if (column >= _limits.maxColumns) {
+              throw ReadFailure(
+                XlsxReadError.tooManyColumns,
+                'column ${column + 1}',
+              );
+            }
+            (cellStyles[row] ??= <int, int>{})[column] = style;
+          }
+          xml.skipElement();
+        case 'mergeCell':
+          final reference = xml.attribute('ref') ?? '';
+          final range = XlsxRange(reference);
+          try {
+            areaOf(range);
+          } on ArgumentError {
+            throw ReadFailure(XlsxReadError.damaged, 'merge $reference');
+          }
+          merges.add(range);
+        case 'sheetData' || 'mergeCells':
+          break;
+        default:
+          if (xml.depth > 1) xml.skipElement();
+      }
+    }
+    return XlsxSheetDetails._(
+      name: sheet.name,
+      merges: merges,
+      comments: comments,
+      styles: styles,
+      cellStyles: cellStyles,
+    );
   }
 
   /// A reader of the rows of [sheet], which unpacks it a piece at a time.
@@ -658,4 +800,35 @@ final class _SheetReader {
 
   Never _damaged(String what) =>
       throw ReadFailure(XlsxReadError.damaged, '${_xml.part}: $what');
+}
+
+/// The merged cells, notes and cell styles of one worksheet, as read by
+/// [readXlsxSheetDetails].
+final class XlsxSheetDetails {
+  XlsxSheetDetails._({
+    required this.name,
+    required this.merges,
+    required this.comments,
+    required List<XlsxStyle?> styles,
+    required Map<int, Map<int, int>> cellStyles,
+  }) : _styles = styles,
+       _cellStyles = cellStyles;
+
+  final String name;
+
+  /// The merged ranges, such as `A1:F1`, in the order of the file.
+  final List<XlsxRange> merges;
+
+  /// The notes on cells, in the order of the file.
+  final List<XlsxComment> comments;
+
+  final List<XlsxStyle?> _styles;
+  final Map<int, Map<int, int>> _cellStyles;
+
+  /// The style of the cell at [row] and [column], counted from 0, or `null`
+  /// when it has the default look. A cell can have a style and no value.
+  XlsxStyle? styleAt(int row, int column) {
+    final style = _cellStyles[row]?[column];
+    return style == null ? null : _styles[style];
+  }
 }
