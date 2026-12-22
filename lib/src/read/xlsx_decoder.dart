@@ -623,6 +623,25 @@ String unescapeXstring(String text) => text.contains('_x')
       )
     : text;
 
+/// The errors a formula can give in Excel.
+const Set<String> _errorCodes = <String>{
+  '#NULL!',
+  '#DIV/0!',
+  '#VALUE!',
+  '#REF!',
+  '#NAME?',
+  '#NUM!',
+  '#N/A',
+  '#GETTING_DATA',
+  '#SPILL!',
+  '#CALC!',
+  '#FIELD!',
+  '#BLOCKED!',
+  '#CONNECT!',
+  '#BUSY!',
+  '#UNKNOWN!',
+};
+
 final class _SheetReader {
   _SheetReader(
     this._xml,
@@ -768,6 +787,7 @@ final class _SheetReader {
     }
     String? raw;
     XlsxValue? inline;
+    var formula = false;
     final end = _xml.depth - 1;
     while (true) {
       final event = _xml.next();
@@ -778,6 +798,9 @@ final class _SheetReader {
           raw = _xml.readText();
         case 'is':
           inline = XlsxTextValue(_richText(_xml));
+        case 'f':
+          formula = true;
+          _xml.skipElement();
         default:
           _xml.skipElement();
       }
@@ -792,6 +815,9 @@ final class _SheetReader {
         }
         return XlsxTextValue(_strings[index]);
       case 'str':
+        // Google Sheets saves a formula's error as text; read it as Excel
+        // saves it.
+        if (formula && _errorCodes.contains(raw)) return XlsxErrorValue(raw);
         return XlsxTextValue(unescapeXstring(raw));
       case 'b':
         final text = raw.trim();
