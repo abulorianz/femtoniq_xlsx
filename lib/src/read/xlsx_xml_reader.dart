@@ -27,9 +27,25 @@ const int _ampersand = 0x26; // &
 /// compared without their namespace prefix, which also reads the strict
 /// form of the format and files that use a prefix such as `x:`.
 ///
+/// It reads a part held whole, or a part that arrives a piece at a time
+/// ([XlsxXmlReader.pieces]); then it holds only the token it is reading and
+/// what is left of the last piece.
+///
 /// Every problem throws a [ReadFailure] naming [part].
 final class XlsxXmlReader {
-  XlsxXmlReader(this._bytes, this.part) {
+  XlsxXmlReader(Uint8List bytes, this.part) : _bytes = bytes, _more = null {
+    _start();
+  }
+
+  /// Reads the pieces that [more] gives, until it gives `null`.
+  XlsxXmlReader.pieces(Uint8List? Function() more, this.part)
+    : _bytes = Uint8List(0),
+      _more = more {
+    _have(2);
+    _start();
+  }
+
+  void _start() {
     if (_bytes.length >= 2 &&
         ((_bytes[0] == 0xFE && _bytes[1] == 0xFF) ||
             (_bytes[0] == 0xFF && _bytes[1] == 0xFE))) {
@@ -43,7 +59,74 @@ final class XlsxXmlReader {
     }
   }
 
-  final Uint8List _bytes;
+  Uint8List _bytes;
+  Uint8List? Function()? _more;
+
+  /// Whether the byte [ahead] places after the current one is held, taking
+  /// in pieces as needed. Bytes before the current one are let go.
+  bool _have(int ahead) {
+    while (_at + ahead >= _bytes.length) {
+      final more = _more;
+      if (more == null) return false;
+      final piece = more();
+      if (piece == null) {
+        _more = null;
+        return false;
+      }
+      final kept = _bytes.length - _at;
+      _bytes = Uint8List(kept + piece.length)
+        ..setRange(0, kept, _bytes, _at)
+        ..setRange(kept, kept + piece.length, piece);
+      _at = 0;
+    }
+    return true;
+  }
+
+  /// Takes in pieces until the whole token that starts at the current byte
+  /// is held, so the scanning below never meets the end of a piece.
+  void _loadToken() {
+    if (_more == null || !_have(0)) return;
+    var ahead = 0;
+    if (_bytes[_at] != _lt) {
+      while (_have(ahead) && _bytes[_at + ahead] != _lt) {
+        ahead++;
+      }
+      return;
+    }
+    _have(8);
+    final String? stop;
+    if (_startsAt(_at, '<!--')) {
+      stop = '-->';
+    } else if (_startsAt(_at, '<![CDATA[')) {
+      stop = ']]>';
+    } else if (_startsAt(_at, '<?')) {
+      stop = '?>';
+    } else {
+      stop = null;
+    }
+    if (stop != null) {
+      ahead = 2;
+      while (_have(ahead + stop.length - 1)) {
+        if (_startsAt(_at + ahead, stop)) return;
+        ahead++;
+      }
+      return;
+    }
+    // A tag: up to the first > outside quotes.
+    var quote = 0;
+    ahead = 1;
+    while (_have(ahead)) {
+      final byte = _bytes[_at + ahead];
+      if (quote != 0) {
+        if (byte == quote) quote = 0;
+      } else if (byte == _quote || byte == _apostrophe) {
+        quote = byte;
+      } else if (byte == _gt) {
+        return;
+      }
+      ahead++;
+    }
+  }
 
   /// The part being read, for failures.
   final String part;
@@ -81,6 +164,7 @@ final class XlsxXmlReader {
       return XmlEvent.end;
     }
     while (true) {
+      _loadToken();
       if (_at >= _bytes.length) {
         if (_open.isNotEmpty || !_rootSeen) _fail('ends early');
         return XmlEvent.done;

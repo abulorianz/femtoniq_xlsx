@@ -2,7 +2,14 @@ import 'dart:convert' show utf8, latin1;
 import 'dart:typed_data' show ByteData, Endian, Uint8List;
 
 import 'package:archive/archive.dart'
-    show Inflate, InputStream, OutputMemoryStream, getCrc32;
+    show
+        ByteOrder,
+        Inflate,
+        InputMemoryStream,
+        InputStream,
+        OutputMemoryStream,
+        OutputStream,
+        getCrc32;
 
 import 'xlsx_read_limits.dart';
 import 'xlsx_read_result.dart';
@@ -138,6 +145,33 @@ final class XlsxZipReader {
   Uint8List? read(String path) {
     final entry = _entries[partKey(path)];
     if (entry == null) return null;
+    final (packed, allowed) = _packed(entry, path);
+    final Uint8List content;
+    if (entry.method == _stored) {
+      content = packed;
+    } else {
+      content = _inflate(packed, allowed, path);
+    }
+    if (content.length != entry.size || getCrc32(content) != entry.crc) {
+      throw ReadFailure(XlsxReadError.damaged, path);
+    }
+    _unpacked += content.length;
+    return content;
+  }
+
+  /// The unpacked bytes of [path] a piece at a time, or `null` when the zip
+  /// does not hold it. Only the last 32 KiB that deflate refers back to are
+  /// kept between pieces. The size and checksum are checked when the last
+  /// piece has been given.
+  XlsxPartPieces? pieces(String path) {
+    final entry = _entries[partKey(path)];
+    if (entry == null) return null;
+    final (packed, allowed) = _packed(entry, path);
+    return XlsxPartPieces._(this, entry, packed, allowed, path);
+  }
+
+  /// The packed bytes of [entry], and how far they may unpack.
+  (Uint8List, int) _packed(_Entry entry, String path) {
     if (entry.method == -1) {
       throw const ReadFailure(XlsxReadError.legacyOrEncrypted);
     }
@@ -166,18 +200,7 @@ final class XlsxZipReader {
     if (stop > _bytes.length) {
       throw ReadFailure(XlsxReadError.damaged, path);
     }
-    final packed = Uint8List.sublistView(_bytes, start, stop);
-    final Uint8List content;
-    if (entry.method == _stored) {
-      content = packed;
-    } else {
-      content = _inflate(packed, allowed, path);
-    }
-    if (content.length != entry.size || getCrc32(content) != entry.crc) {
-      throw ReadFailure(XlsxReadError.damaged, path);
-    }
-    _unpacked += content.length;
-    return content;
+    return (Uint8List.sublistView(_bytes, start, stop), allowed);
   }
 
   /// How many bytes an entry of [packedSize] may unpack to now.
@@ -234,6 +257,180 @@ final class XlsxZipReader {
     }
     return true;
   }
+}
+
+/// One part of the zip, unpacked a piece at a time by [next].
+final class XlsxPartPieces {
+  XlsxPartPieces._(
+    this._zip,
+    this._entry,
+    Uint8List packed,
+    int allowed,
+    this._path,
+  ) : _packed = packed,
+      _window = _WindowOutput(allowed) {
+    if (_entry.method == _deflated) {
+      _inflate = Inflate.lazy(InputMemoryStream(packed), output: _window);
+    }
+  }
+
+  final XlsxZipReader _zip;
+  final _Entry _entry;
+  final Uint8List _packed;
+  final _WindowOutput _window;
+  final String _path;
+  Inflate? _inflate;
+  var _size = 0;
+  var _crc = 0;
+  var _done = false;
+
+  /// The next piece, or `null` after the last one. Throws [ReadFailure]
+  /// when the part is broken or goes over a limit.
+  Uint8List? next() {
+    if (_done) return null;
+    final inflate = _inflate;
+    if (inflate == null) {
+      _done = true;
+      _count(_packed);
+      _finish();
+      return _packed.isEmpty ? null : _packed;
+    }
+    while (true) {
+      final bool more;
+      try {
+        more = inflate.inflateBlock();
+      } on _OverLimit {
+        throw ReadFailure(XlsxReadError.tooLarge, _path);
+      } on Exception {
+        throw ReadFailure(XlsxReadError.damaged, _path);
+      } on RangeError {
+        throw ReadFailure(XlsxReadError.damaged, _path);
+      }
+      final piece = _window.take();
+      _count(piece);
+      if (!more) {
+        _done = true;
+        _finish();
+      }
+      if (piece.isNotEmpty) return piece;
+      if (_done) return null;
+    }
+  }
+
+  void _count(Uint8List piece) {
+    _size += piece.length;
+    _crc = getCrc32(piece, _crc);
+    _zip._unpacked += piece.length;
+  }
+
+  void _finish() {
+    if (_size != _entry.size || _crc != _entry.crc) {
+      throw ReadFailure(XlsxReadError.damaged, _path);
+    }
+  }
+}
+
+/// The output of a lazy inflate. It keeps only what [take] has not yet
+/// given and the last 32 KiB, which a back reference of deflate may reach,
+/// and refuses to grow past [_limit] in all.
+final class _WindowOutput extends OutputStream {
+  _WindowOutput(this._limit) : super(byteOrder: ByteOrder.littleEndian);
+
+  static const int _reach = 32 * 1024;
+
+  final int _limit;
+  Uint8List _buffer = Uint8List(4 * _reach);
+
+  /// Where `_buffer[0]` is in the whole output.
+  var _start = 0;
+  var _used = 0;
+  var _given = 0;
+
+  @override
+  int get length => _start + _used;
+
+  void _room(int more) {
+    if (length + more > _limit) throw const _OverLimit();
+    if (_used + more > _buffer.length) {
+      var size = _buffer.length * 2;
+      while (size < _used + more) {
+        size *= 2;
+      }
+      _buffer = Uint8List(size)..setRange(0, _used, _buffer);
+    }
+  }
+
+  @override
+  void writeByte(int value) {
+    _room(1);
+    _buffer[_used++] = value;
+  }
+
+  @override
+  void writeBytes(List<int> bytes, {int? length}) {
+    final count = length ?? bytes.length;
+    _room(count);
+    _buffer.setRange(_used, _used + count, bytes);
+    _used += count;
+  }
+
+  @override
+  void writeStream(InputStream stream) => writeBytes(stream.toUint8List());
+
+  @override
+  void writeBackReference(int distance, int count) {
+    _room(count);
+    var from = _used - distance;
+    if (distance < 1 || from < 0) {
+      throw RangeError.range(distance, 1, _used, 'distance');
+    }
+    if (distance >= count) {
+      _buffer.setRange(_used, _used + count, _buffer, from);
+      _used += count;
+      return;
+    }
+    for (var i = 0; i < count; i++) {
+      _buffer[_used++] = _buffer[from++];
+    }
+  }
+
+  @override
+  Uint8List subset(int start, [int? end]) {
+    // Inflate does not call this, so only the part still held is served.
+    final stop = end ?? length;
+    final from = start < 0 ? length + start : start;
+    final to = stop < 0 ? length + stop : stop;
+    if (from < _start || to > length || from > to) {
+      throw RangeError.range(from, _start, length);
+    }
+    return Uint8List.sublistView(_buffer, from - _start, to - _start);
+  }
+
+  /// What was written since the last call, as a new list. Keeps the last
+  /// 32 KiB for back references.
+  Uint8List take() {
+    final piece = Uint8List.fromList(
+      Uint8List.sublistView(_buffer, _given - _start, _used),
+    );
+    _given = length;
+    if (_used > 2 * _reach) {
+      final drop = _used - _reach;
+      _buffer.setRange(0, _reach, _buffer, drop);
+      _start += drop;
+      _used = _reach;
+    }
+    return piece;
+  }
+
+  @override
+  void clear() {
+    _start = 0;
+    _used = 0;
+    _given = 0;
+  }
+
+  @override
+  void flush() {}
 }
 
 /// How the package compares part names: without a leading `/`, and without

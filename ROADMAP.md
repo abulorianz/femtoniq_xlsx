@@ -42,8 +42,18 @@
         as text; a formula cell whose text is exactly one of Excel's error
         codes now reads as an error (owner's choice, option 1, 2026-12-22).
 
+## 1.2.0 — reading large sheets
+
+- [x] Reading row by row: `readXlsxRows`, an `Iterable` of `XlsxRowRead`
+      and a last `XlsxRowsFailed` (owner's choice, option 1, 2026-12-22).
+- [x] The sheet is unpacked a piece at a time with the lazy inflate of
+      `archive`, already a dependency; only the last 32 KiB are kept.
+- [x] `decodeXlsxSheet` reads through the same reader.
+- [x] Measured on 300,000 rows of 4 columns (7.9 MB file, 89 MB of sheet
+      XML), compiled with `dart compile exe`: peak memory 213 MB before,
+      42 MB with `readXlsxRows`, 143 MB with `decodeXlsxSheet`.
+
 ## Later, when a user needs it
 
-- Reading row by row (`Iterable`) for very large sheets.
 - Faster unpacking with `dart:io` where it is available.
 - Reading merges, styles and comments.
