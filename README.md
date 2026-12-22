@@ -109,6 +109,31 @@ checksum at the end of the sheet. Each pass over the result reads the file
 again. A wrong argument throws when `readXlsxRows` is called, before any
 reading. `decodeXlsxSheet` uses the same reader.
 
+### Merges, notes and styles
+
+`readXlsxSheetDetails` reads the merged cells, the notes and the style of
+each cell of a sheet, in the types the writer takes, so a sheet that is read
+can be written again in the same shape:
+
+```dart
+switch (readXlsxSheetDetails(bytes, name: 'Subscribers')) {
+  case XlsxReadSuccess(:final value):
+    value.merges;          // [XlsxRange('A1:F1')]
+    value.comments;        // [XlsxComment('B2', 'Check this', author: 'Ali')]
+    value.styleAt(0, 0);   // XlsxStyle(font: XlsxFont(bold: true), ...)
+  case XlsxReadFailure(:final error):
+    // The same codes as decodeXlsxSheet.
+}
+```
+
+A cell with the default look has no style, and a cell can have a style and
+no value. Only the styles of cells are read, not those of whole rows or
+columns. Colors are read when the file gives them as RGB; theme and indexed
+colors read as `null`. A border keeps one color, the first one given, and a
+line the writer has no name for reads as the nearest it has. A threaded
+comment of Excel 365 reads as the plain note Excel saves beside it. The
+values are read with `decodeXlsxSheet` or `readXlsxRows`.
+
 ### Limits and failures
 
 A damaged or hostile file never throws. It gives an `XlsxReadFailure` with
@@ -341,7 +366,7 @@ the sink you give decides where the bytes go.
 ## Not supported
 
 Calculating formulas, writing time-only values and durations, and reading
-styles, merges, comments, pictures or charts. Reading gives values only.
+pictures, charts, row and column styles, or theme colors.
 
 `encodeXlsx` builds the workbook in memory. For large data, use
 `XlsxStreamWriter`, or call `encodeXlsx` off the main isolate.
