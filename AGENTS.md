@@ -26,6 +26,10 @@ Read this file, then [`ROADMAP.md`](ROADMAP.md), before any change.
   throw.
 - Reading stays within `XlsxReadLimits`, and the default limits are Excel's
   own plus the zip-bomb guard.
+- No accounts: it signs nobody in, sends no email and keeps no session, so
+  there is no account to take before its owner comes. A sheet or workbook
+  password is Excel's edit lock and never a sign-in; the file holds only its
+  hash. A change that needs an account is the owner's decision first.
 - Numbers pass as exact decimal text, never through a `double`.
 - The same input gives the same bytes.
 
