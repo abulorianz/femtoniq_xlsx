@@ -18,6 +18,10 @@ Read this file, then [`ROADMAP.md`](ROADMAP.md), before any change.
 
 - Pure Dart: no native code, and it runs on the web (CI tests on Node,
   without `dart:io`).
+- No network: it opens no connection, answers no request and keeps no HTTP
+  response, so it gives web cache poisoning nothing to work on. A change that
+  needs one is the owner's decision first. `test/no_network_test.dart` checks
+  every import in `lib/`.
 - `archive` is the only runtime dependency. A new one needs the owner's
   approval.
 - Writing refuses what Excel cannot hold, and never cuts it silently.
